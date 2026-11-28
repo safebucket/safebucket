@@ -48,7 +48,10 @@ func ContinueMFAReset(
 	)
 	if err != nil {
 		logger.Error("Failed to generate restricted access token", zap.Error(err))
-		return handlers.AuthFlowResult{}, apierrors.New(http.StatusInternalServerError, apierrors.CodeTokenGenerationFailed)
+		return handlers.AuthFlowResult{}, apierrors.New(
+			http.StatusInternalServerError,
+			apierrors.CodeTokenGenerationFailed,
+		)
 	}
 
 	return handlers.AuthFlowResult{
