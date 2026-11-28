@@ -105,12 +105,12 @@ func TestVerifyDevice_Security_PrivilegeEscalation(t *testing.T) {
 		userRowReload := sqlmock.NewRows([]string{"id", "email", "provider_type", "hashed_password"}).
 			AddRow(userID, "test@example.com", models.LocalProviderType, "hash")
 		mock.ExpectQuery(regexp.QuoteMeta(`SELECT * FROM "users"`)).
-			WithArgs(userID, userID, 1).
+			WithArgs(userID, 1).
 			WillReturnRows(userRowReload)
 
 		mock.ExpectQuery(regexp.QuoteMeta(`SELECT * FROM "mfa_devices" WHERE "mfa_devices"."user_id" = $1 AND is_verified = $2`)).
 			WithArgs(userID, true).
-			WillReturnRows(sqlmock.NewRows([]string{"id"}).AddRow(deviceID))
+			WillReturnRows(sqlmock.NewRows([]string{"id", "user_id"}).AddRow(deviceID, userID))
 
 		totpCode, _ := totp.GenerateCode("JBSWY3DPEHPK3PXP", time.Now())
 

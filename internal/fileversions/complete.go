@@ -28,7 +28,6 @@ func (m Manager) Complete(logger *zap.Logger, bucketID, fileID, versionID uuid.U
 		return Completion{}, err
 	}
 
-	// Multipart completion must be validated through the API.
 	if notification && version.UploadID != "" {
 		return Completion{}, nil
 	}

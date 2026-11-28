@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/safebucket/safebucket/internal/activity"
+	"github.com/safebucket/safebucket/internal/auth/session"
 	"github.com/safebucket/safebucket/internal/cache"
 	"github.com/safebucket/safebucket/internal/configuration"
 	apierrors "github.com/safebucket/safebucket/internal/errors"
@@ -181,52 +182,14 @@ func (s InviteService) createUserFromInvite(
 		)
 	}
 
-	sid := uuid.New().String()
-	if sessionErr := cache.CreateSession(s.Cache, newUser.ID.String(), sid); sessionErr != nil {
-		logger.Error("Failed to create session", zap.Error(sessionErr))
-		return handlers.AuthFlowResult{}, apierrors.New(
-			http.StatusInternalServerError,
-			apierrors.CodeInternalServerError,
-		)
-	}
-
-	accessToken, err := h.NewAccessToken(
-		s.AuthConfig.TokenSecret,
-		&newUser,
-		string(models.LocalProviderType),
-		sid,
-	)
+	tokens, err := session.Start(logger, s.AuthConfig, s.Cache, &newUser)
 	if err != nil {
-		logger.Error("Failed to generate access token", zap.Error(err))
-		return handlers.AuthFlowResult{}, apierrors.New(
-			http.StatusInternalServerError,
-			apierrors.CodeInternalServerError,
-		)
-	}
-
-	refreshToken, err := h.NewRefreshToken(
-		s.AuthConfig.TokenSecret,
-		&newUser,
-		string(models.LocalProviderType),
-		sid,
-	)
-	if err != nil {
-		logger.Error("Failed to generate refresh token", zap.Error(err))
-		return handlers.AuthFlowResult{}, apierrors.New(
-			http.StatusInternalServerError,
-			apierrors.CodeInternalServerError,
-		)
+		return handlers.AuthFlowResult{}, err
 	}
 
 	return handlers.AuthFlowResult{
-		Status: http.StatusNoContent,
-		Body:   nil,
-		Cookies: handlers.BuildAuthCookies(
-			isSecure,
-			accessToken,
-			refreshToken,
-			string(models.LocalProviderType),
-		),
+		Status:  http.StatusNoContent,
+		Cookies: handlers.BuildAuthCookies(isSecure, tokens.AccessToken, tokens.RefreshToken, newUser.ProviderKey),
 	}, nil
 }
 

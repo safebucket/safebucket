@@ -8,6 +8,7 @@ import (
 
 	"github.com/safebucket/safebucket/internal/activity"
 	ldapclient "github.com/safebucket/safebucket/internal/auth/ldap"
+	"github.com/safebucket/safebucket/internal/auth/session"
 	"github.com/safebucket/safebucket/internal/cache"
 	"github.com/safebucket/safebucket/internal/configuration"
 	apierrors "github.com/safebucket/safebucket/internal/errors"
@@ -232,8 +233,6 @@ func (s MFAService) VerifyDevice(
 	userID := claims.UserID
 	deviceID := ids[0]
 
-	var user models.User
-
 	var device models.MFADevice
 	result := s.DB.Where("id = ? AND user_id = ?", deviceID, userID).Find(&device)
 	if result.Error != nil {
@@ -247,6 +246,10 @@ func (s MFAService) VerifyDevice(
 		return handlers.AuthFlowResult{}, apierrors.New(http.StatusConflict, apierrors.CodeMFADeviceAlreadyVerified)
 	}
 
+	if err := mfa.CheckRateLimit(logger, s.Cache, userID); err != nil {
+		return handlers.AuthFlowResult{}, err
+	}
+
 	secret, err := h.DecryptSecret(device.EncryptedSecret, []byte(s.AuthConfig.MFAEncryptionKey))
 	if err != nil {
 		logger.Error("Failed to decrypt TOTP secret", zap.Error(err))
@@ -256,51 +259,14 @@ func (s MFAService) VerifyDevice(
 		)
 	}
 
-	attempts, err := cache.GetMFAAttempts(s.Cache, userID.String())
-	if err != nil {
-		logger.Error("Rate limit check failed - denying request", zap.Error(err))
-		return handlers.AuthFlowResult{}, apierrors.New(http.StatusServiceUnavailable, apierrors.CodeServiceUnavailable)
-	}
-	if attempts >= configuration.MFAMaxAttempts {
-		logger.Warn("MFA device verification rate limited",
-			zap.String("user_id", userID.String()),
-			zap.String("device_id", deviceID.String()))
-		return handlers.AuthFlowResult{}, apierrors.New(http.StatusTooManyRequests, apierrors.CodeMFARateLimited)
-	}
-
-	if !h.ValidateTOTPCode(secret, body.Code) {
-		if incErr := cache.IncrementMFAAttempts(s.Cache, userID.String()); incErr != nil {
-			logger.Error("Failed to increment MFA attempts", zap.Error(incErr))
-		}
-
-		logger.Warn("MFA device verification failed - invalid code",
-			zap.String("user_id", userID.String()),
-			zap.String("device_id", deviceID.String()))
-		return handlers.AuthFlowResult{}, apierrors.New(http.StatusUnauthorized, apierrors.CodeInvalidMFACode)
-	}
-
-	if err = cache.ResetMFAAttempts(s.Cache, userID.String()); err != nil {
-		logger.Error("Failed to reset MFA attempts", zap.Error(err))
-	}
-
-	unused, err := cache.MarkTOTPCodeUsed(s.Cache, deviceID.String(), body.Code)
-	if err != nil {
-		logger.Error("Failed to mark TOTP code as used", zap.Error(err))
-		return handlers.AuthFlowResult{}, apierrors.New(
-			http.StatusInternalServerError,
-			apierrors.CodeMFAVerificationFailed,
-		)
-	}
-	if !unused {
-		logger.Warn("TOTP code replay attempt detected",
-			zap.String("device_id", deviceID.String()))
-		return handlers.AuthFlowResult{}, apierrors.New(http.StatusUnauthorized, apierrors.CodeInvalidMFACode)
+	if err = mfa.VerifyCode(logger, s.Cache, userID, deviceID, secret, body.Code); err != nil {
+		return handlers.AuthFlowResult{}, err
 	}
 
 	err = s.DB.Transaction(func(tx *gorm.DB) error {
-		owner, err := sql.GetUserByID(tx, userID)
-		if err != nil {
-			return err
+		owner, userErr := sql.GetUserByID(tx, userID)
+		if userErr != nil {
+			return userErr
 		}
 
 		var existingDefaultCount int64
@@ -352,67 +318,32 @@ func (s MFAService) VerifyDevice(
 		notification := events.NewMFADeviceNotification(events.MFADeviceEnrolled, owner.Email, device.Name)
 		return outbox.AddEvents(tx, notification.Payload)
 	})
-
 	if err != nil {
 		return handlers.AuthFlowResult{}, err
 	}
 
-	s.DB.Preload("MFADevices", "is_verified = ?", true).First(&user, userID)
-
-	if claims.AudienceString() == configuration.AudienceMFAReset {
-		var restrictedToken string
-		restrictedToken, err = h.NewRestrictedAccessToken(
-			s.AuthConfig.TokenSecret,
-			&user,
-			configuration.AudienceMFAReset,
-			true,
-			claims.ChallengeID,
-		)
-		if err != nil {
-			logger.Error("Failed to generate restricted access token", zap.Error(err))
-			return handlers.AuthFlowResult{}, apierrors.New(
-				http.StatusInternalServerError,
-				apierrors.CodeTokenGenerationFailed,
-			)
-		}
-
-		logger.Info("MFA device verified (password reset flow)",
-			zap.String("user_id", userID.String()),
-			zap.String("device_id", deviceID.String()))
-
-		return handlers.AuthFlowResult{
-			Status:  http.StatusOK,
-			Body:    models.AuthLoginResponse{},
-			Cookies: handlers.BuildMFACookie(isSecure, restrictedToken),
-		}, nil
+	var user models.User
+	if err = s.DB.Preload("MFADevices", "is_verified = ?", true).First(&user, userID).Error; err != nil {
+		return handlers.AuthFlowResult{}, err
 	}
 
-	logger.Info("MFA device verified and enabled",
+	logger.Info("MFA device verified",
 		zap.String("user_id", userID.String()),
 		zap.String("device_id", deviceID.String()))
 
-	sid, tokens, err := mfa.GenerateTokens(s.AuthConfig, &user)
+	if claims.AudienceString() == configuration.AudienceMFAReset {
+		return mfa.ContinueMFAReset(logger, s.AuthConfig, isSecure, &user, claims.ChallengeID)
+	}
+
+	tokens, err := session.Start(logger, s.AuthConfig, s.Cache, &user)
 	if err != nil {
 		return handlers.AuthFlowResult{}, err
 	}
 
-	if sessionErr := cache.CreateSession(s.Cache, userID.String(), sid); sessionErr != nil {
-		logger.Error("Failed to create session", zap.Error(sessionErr))
-		return handlers.AuthFlowResult{}, apierrors.New(
-			http.StatusInternalServerError,
-			apierrors.CodeInternalServerError,
-		)
-	}
-
 	return handlers.AuthFlowResult{
-		Status: http.StatusOK,
-		Body:   models.AuthLoginResponse{},
-		Cookies: handlers.BuildAuthCookies(
-			isSecure,
-			tokens.AccessToken,
-			tokens.RefreshToken,
-			user.ProviderKey,
-		),
+		Status:  http.StatusOK,
+		Body:    models.AuthLoginResponse{},
+		Cookies: handlers.BuildAuthCookies(isSecure, tokens.AccessToken, tokens.RefreshToken, user.ProviderKey),
 	}, nil
 }
 
@@ -601,14 +532,8 @@ func (s MFAService) verifyTOTPStepUp(logger *zap.Logger, user *models.User, code
 		return apierrors.New(http.StatusBadRequest, apierrors.CodeMFANotEnabled)
 	}
 
-	attempts, err := cache.GetMFAAttempts(s.Cache, user.ID.String())
-	if err != nil {
-		logger.Error("Rate limit check failed - denying request", zap.Error(err))
-		return apierrors.New(http.StatusServiceUnavailable, apierrors.CodeServiceUnavailable)
-	}
-	if attempts >= configuration.MFAMaxAttempts {
-		logger.Warn("MFA step-up rate limited", zap.String("user_id", user.ID.String()))
-		return apierrors.New(http.StatusTooManyRequests, apierrors.CodeMFARateLimited)
+	if err := mfa.CheckRateLimit(logger, s.Cache, user.ID); err != nil {
+		return err
 	}
 
 	for i := range devices {
@@ -617,31 +542,12 @@ func (s MFAService) verifyTOTPStepUp(logger *zap.Logger, user *models.User, code
 			logger.Error("Failed to decrypt TOTP secret for step-up", zap.Error(decErr))
 			continue
 		}
-		if !h.ValidateTOTPCode(secret, code) {
-			continue
+		if h.ValidateTOTPCode(secret, code) {
+			return mfa.ConsumeCode(logger, s.Cache, user.ID, devices[i].ID, code)
 		}
-
-		unused, usedErr := cache.MarkTOTPCodeUsed(s.Cache, devices[i].ID.String(), code)
-		if usedErr != nil {
-			logger.Error("Failed to mark TOTP code as used", zap.Error(usedErr))
-			return apierrors.New(http.StatusInternalServerError, apierrors.CodeInternalServerError)
-		}
-		if !unused {
-			logger.Warn("TOTP code replay attempt detected during step-up",
-				zap.String("device_id", devices[i].ID.String()))
-			return apierrors.New(http.StatusUnauthorized, apierrors.CodeInvalidMFACode)
-		}
-
-		if resetErr := cache.ResetMFAAttempts(s.Cache, user.ID.String()); resetErr != nil {
-			logger.Error("Failed to reset MFA attempts", zap.Error(resetErr))
-		}
-		return nil
 	}
 
-	if incErr := cache.IncrementMFAAttempts(s.Cache, user.ID.String()); incErr != nil {
-		logger.Error("Failed to increment MFA attempts", zap.Error(incErr))
-	}
-	logger.Warn("Invalid TOTP code for MFA step-up", zap.String("user_id", user.ID.String()))
+	mfa.RecordFailedAttempt(logger, s.Cache, user.ID)
 	return apierrors.New(http.StatusUnauthorized, apierrors.CodeInvalidMFACode)
 }
 
