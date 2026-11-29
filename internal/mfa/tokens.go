@@ -5,17 +5,13 @@ import (
 
 	"github.com/safebucket/safebucket/internal/configuration"
 	apierrors "github.com/safebucket/safebucket/internal/errors"
+	"github.com/safebucket/safebucket/internal/handlers"
 	h "github.com/safebucket/safebucket/internal/helpers"
 	"github.com/safebucket/safebucket/internal/models"
 
 	"github.com/google/uuid"
 	"go.uber.org/zap"
 )
-
-type TokenPair struct {
-	AccessToken  string
-	RefreshToken string
-}
 
 func HandleMFARequired(
 	logger *zap.Logger,
@@ -36,31 +32,31 @@ func HandleMFARequired(
 	return restrictedToken, nil
 }
 
-func GenerateTokens(
+func ContinueMFAReset(
+	logger *zap.Logger,
 	authConfig models.AuthConfig,
+	isSecure bool,
 	user *models.User,
-) (string, TokenPair, error) {
-	sid := uuid.New().String()
-
-	accessToken, err := h.NewAccessToken(
+	challengeID *uuid.UUID,
+) (handlers.AuthFlowResult, error) {
+	restrictedToken, err := h.NewRestrictedAccessToken(
 		authConfig.TokenSecret,
 		user,
-		user.ProviderKey,
-		sid,
+		configuration.AudienceMFAReset,
+		true,
+		challengeID,
 	)
 	if err != nil {
-		return "", TokenPair{}, apierrors.New(http.StatusInternalServerError, apierrors.CodeGenerateAccessTokenFailed)
+		logger.Error("Failed to generate restricted access token", zap.Error(err))
+		return handlers.AuthFlowResult{}, apierrors.New(
+			http.StatusInternalServerError,
+			apierrors.CodeTokenGenerationFailed,
+		)
 	}
 
-	refreshToken, err := h.NewRefreshToken(
-		authConfig.TokenSecret,
-		user,
-		user.ProviderKey,
-		sid,
-	)
-	if err != nil {
-		return "", TokenPair{}, apierrors.New(http.StatusInternalServerError, apierrors.CodeGenerateRefreshTokenFailed)
-	}
-
-	return sid, TokenPair{AccessToken: accessToken, RefreshToken: refreshToken}, nil
+	return handlers.AuthFlowResult{
+		Status:  http.StatusOK,
+		Body:    models.AuthLoginResponse{},
+		Cookies: handlers.BuildMFACookie(isSecure, restrictedToken),
+	}, nil
 }

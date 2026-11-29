@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/safebucket/safebucket/internal/activity"
+	"github.com/safebucket/safebucket/internal/auth/session"
 	"github.com/safebucket/safebucket/internal/cache"
 	"github.com/safebucket/safebucket/internal/configuration"
 	apierrors "github.com/safebucket/safebucket/internal/errors"
@@ -123,17 +124,9 @@ func (s AuthService) finalizeLogin(
 		}, nil
 	}
 
-	sid, tokens, err := mfa.GenerateTokens(s.AuthConfig, user)
+	tokens, err := session.Start(logger, s.AuthConfig, s.Cache, user)
 	if err != nil {
 		return handlers.AuthFlowResult{}, err
-	}
-
-	if err = cache.CreateSession(s.Cache, user.ID.String(), sid); err != nil {
-		logger.Error("Failed to create session", zap.Error(err))
-		return handlers.AuthFlowResult{}, apierrors.New(
-			http.StatusInternalServerError,
-			apierrors.CodeInternalServerError,
-		)
 	}
 
 	action := models.Activity{
@@ -152,14 +145,9 @@ func (s AuthService) finalizeLogin(
 	}
 
 	return handlers.AuthFlowResult{
-		Status: http.StatusOK,
-		Body:   models.AuthLoginResponse{},
-		Cookies: handlers.BuildAuthCookies(
-			isSecure,
-			tokens.AccessToken,
-			tokens.RefreshToken,
-			user.ProviderKey,
-		),
+		Status:  http.StatusOK,
+		Body:    models.AuthLoginResponse{},
+		Cookies: handlers.BuildAuthCookies(isSecure, tokens.AccessToken, tokens.RefreshToken, user.ProviderKey),
 	}, nil
 }
 
@@ -182,23 +170,23 @@ func (s AuthService) getMFASecretAndDevice(
 	user *models.User,
 	verifiedDevices []models.MFADevice,
 	requestedDeviceID *uuid.UUID,
-) (string, string, *models.MFADevice, error) {
+) (string, *models.MFADevice, error) {
 	if len(verifiedDevices) == 0 {
-		return "", "", nil, apierrors.New(http.StatusBadRequest, apierrors.CodeMFANotEnabled)
+		return "", nil, apierrors.New(http.StatusBadRequest, apierrors.CodeMFANotEnabled)
 	}
 
 	targetDevice, err := s.selectMFADevice(user, verifiedDevices, requestedDeviceID)
 	if err != nil {
-		return "", "", nil, err
+		return "", nil, err
 	}
 
 	secret, err := h.DecryptSecret(targetDevice.EncryptedSecret, []byte(s.AuthConfig.MFAEncryptionKey))
 	if err != nil {
 		logger.Error("Failed to decrypt TOTP secret", zap.Error(err))
-		return "", "", nil, apierrors.New(http.StatusInternalServerError, apierrors.CodeMFAVerificationFailed)
+		return "", nil, apierrors.New(http.StatusInternalServerError, apierrors.CodeMFAVerificationFailed)
 	}
 
-	return secret, targetDevice.ID.String(), targetDevice, nil
+	return secret, targetDevice, nil
 }
 
 func (s AuthService) selectMFADevice(
@@ -397,96 +385,32 @@ func (s AuthService) VerifyMFALogin(
 		return handlers.AuthFlowResult{}, apierrors.New(http.StatusBadRequest, apierrors.CodeMFANotEnabled)
 	}
 
-	attempts, err := cache.GetMFAAttempts(s.Cache, user.ID.String())
-	if err != nil {
-		logger.Error("Rate limit check failed - denying request", zap.Error(err))
-		return handlers.AuthFlowResult{}, apierrors.New(http.StatusServiceUnavailable, apierrors.CodeServiceUnavailable)
-	}
-	if attempts >= configuration.MFAMaxAttempts {
-		logger.Warn("MFA rate limit exceeded",
-			zap.String("user_id", user.ID.String()),
-			zap.Int("attempts", attempts))
-		return handlers.AuthFlowResult{}, apierrors.New(http.StatusTooManyRequests, apierrors.CodeMFARateLimited)
+	if err := mfa.CheckRateLimit(logger, s.Cache, user.ID); err != nil {
+		return handlers.AuthFlowResult{}, err
 	}
 
-	secret, deviceID, targetDevice, err := s.getMFASecretAndDevice(logger, &user, verifiedDevices, body.DeviceID)
+	secret, targetDevice, err := s.getMFASecretAndDevice(logger, &user, verifiedDevices, body.DeviceID)
 	if err != nil {
 		return handlers.AuthFlowResult{}, err
 	}
 
-	if targetDevice != nil {
-		s.DB.Model(targetDevice).Update("last_used_at", time.Now())
-	}
+	s.DB.Model(targetDevice).Update("last_used_at", time.Now())
 
-	if !h.ValidateTOTPCode(secret, body.Code) {
-		if incErr := cache.IncrementMFAAttempts(s.Cache, user.ID.String()); incErr != nil {
-			logger.Error("Failed to increment MFA attempts", zap.Error(incErr))
-		}
-		logger.Warn("MFA verification failed",
-			zap.String("user_id", user.ID.String()),
-			zap.String("device_id", deviceID),
-			zap.String("email", user.Email))
-		return handlers.AuthFlowResult{}, apierrors.New(http.StatusUnauthorized, apierrors.CodeInvalidMFACode)
-	}
-
-	unused, err := cache.MarkTOTPCodeUsed(s.Cache, deviceID, body.Code)
-	if err != nil {
-		logger.Error("Failed to atomically check/mark TOTP code", zap.Error(err))
-		return handlers.AuthFlowResult{}, apierrors.New(
-			http.StatusInternalServerError,
-			apierrors.CodeMFAVerificationFailed,
-		)
-	}
-
-	if !unused {
-		logger.Warn("TOTP code replay attempt detected",
-			zap.String("device_id", deviceID))
-		return handlers.AuthFlowResult{}, apierrors.New(http.StatusUnauthorized, apierrors.CodeInvalidMFACode)
-	}
-
-	if resetErr := cache.ResetMFAAttempts(s.Cache, user.ID.String()); resetErr != nil {
-		logger.Warn("Failed to reset MFA attempts", zap.Error(resetErr))
+	if err = mfa.VerifyCode(logger, s.Cache, user.ID, targetDevice.ID, secret, body.Code); err != nil {
+		return handlers.AuthFlowResult{}, err
 	}
 
 	logger.Info("MFA login verification successful",
 		zap.String("user_id", user.ID.String()),
-		zap.String("device_id", deviceID),
-		zap.String("email", user.Email))
+		zap.String("device_id", targetDevice.ID.String()))
 
 	if claims.AudienceString() == configuration.AudienceMFAReset {
-		var restrictedToken string
-		restrictedToken, err = h.NewRestrictedAccessToken(
-			s.AuthConfig.TokenSecret,
-			&user,
-			configuration.AudienceMFAReset,
-			true,
-			claims.ChallengeID,
-		)
-		if err != nil {
-			return handlers.AuthFlowResult{}, apierrors.New(
-				http.StatusInternalServerError,
-				apierrors.CodeTokenGenerationFailed,
-			)
-		}
-
-		return handlers.AuthFlowResult{
-			Status:  http.StatusOK,
-			Body:    models.AuthLoginResponse{},
-			Cookies: handlers.BuildMFACookie(isSecure, restrictedToken),
-		}, nil
+		return mfa.ContinueMFAReset(logger, s.AuthConfig, isSecure, &user, claims.ChallengeID)
 	}
 
-	sid, tokens, err := mfa.GenerateTokens(s.AuthConfig, &user)
+	tokens, err := session.Start(logger, s.AuthConfig, s.Cache, &user)
 	if err != nil {
 		return handlers.AuthFlowResult{}, err
-	}
-
-	if sessionErr := cache.CreateSession(s.Cache, user.ID.String(), sid); sessionErr != nil {
-		logger.Error("Failed to create session", zap.Error(sessionErr))
-		return handlers.AuthFlowResult{}, apierrors.New(
-			http.StatusInternalServerError,
-			apierrors.CodeInternalServerError,
-		)
 	}
 
 	action := models.Activity{
@@ -505,14 +429,9 @@ func (s AuthService) VerifyMFALogin(
 	}
 
 	return handlers.AuthFlowResult{
-		Status: http.StatusOK,
-		Body:   models.AuthLoginResponse{},
-		Cookies: handlers.BuildAuthCookies(
-			isSecure,
-			tokens.AccessToken,
-			tokens.RefreshToken,
-			user.ProviderKey,
-		),
+		Status:  http.StatusOK,
+		Body:    models.AuthLoginResponse{},
+		Cookies: handlers.BuildAuthCookies(isSecure, tokens.AccessToken, tokens.RefreshToken, user.ProviderKey),
 	}, nil
 }
 

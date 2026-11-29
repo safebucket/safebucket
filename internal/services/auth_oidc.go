@@ -7,6 +7,7 @@ import (
 
 	"github.com/safebucket/safebucket/internal/activity"
 	"github.com/safebucket/safebucket/internal/auth/rolemapping"
+	"github.com/safebucket/safebucket/internal/auth/session"
 	"github.com/safebucket/safebucket/internal/cache"
 	"github.com/safebucket/safebucket/internal/configuration"
 	apierrors "github.com/safebucket/safebucket/internal/errors"
@@ -18,7 +19,6 @@ import (
 	"github.com/safebucket/safebucket/internal/sql"
 
 	"github.com/coreos/go-oidc/v3/oidc"
-	"github.com/google/uuid"
 	"go.uber.org/zap"
 	"golang.org/x/oauth2"
 	"gorm.io/gorm"
@@ -164,31 +164,9 @@ func oidcNames(userInfo *oidc.UserInfo) (string, string, bool) {
 func (s AuthService) issueOIDCSession(
 	logger *zap.Logger, user *models.User, providerKey string,
 ) (models.OIDCCallbackResult, error) {
-	sid := uuid.New().String()
-	if sessionErr := cache.CreateSession(s.Cache, user.ID.String(), sid); sessionErr != nil {
-		logger.Error("Failed to create session", zap.Error(sessionErr))
-		return models.OIDCCallbackResult{}, apierrors.New(
-			http.StatusInternalServerError,
-			apierrors.CodeInternalServerError,
-		)
-	}
-
-	accessToken, err := h.NewAccessToken(s.AuthConfig.TokenSecret, user, providerKey, sid)
+	tokens, err := session.Start(logger, s.AuthConfig, s.Cache, user)
 	if err != nil {
-		logger.Error("Failed to generate access token", zap.Error(err))
-		return models.OIDCCallbackResult{}, apierrors.New(
-			http.StatusInternalServerError,
-			apierrors.CodeInternalServerError,
-		)
-	}
-
-	refreshToken, err := h.NewRefreshToken(s.AuthConfig.TokenSecret, user, providerKey, sid)
-	if err != nil {
-		logger.Error("Failed to generate refresh token", zap.Error(err))
-		return models.OIDCCallbackResult{}, apierrors.New(
-			http.StatusInternalServerError,
-			apierrors.CodeInternalServerError,
-		)
+		return models.OIDCCallbackResult{}, err
 	}
 
 	action := models.Activity{
@@ -206,7 +184,7 @@ func (s AuthService) issueOIDCSession(
 		logger.Error("Failed to log login activity", zap.Error(logErr))
 	}
 
-	return models.OIDCCallbackResult{AccessToken: accessToken, RefreshToken: refreshToken}, nil
+	return models.OIDCCallbackResult{AccessToken: tokens.AccessToken, RefreshToken: tokens.RefreshToken}, nil
 }
 
 func (s AuthService) syncOIDCRole(
