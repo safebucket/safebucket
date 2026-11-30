@@ -232,7 +232,13 @@ func (s BucketMemberService) addMember(
 ) {
 	err := s.DB.Transaction(func(tx *gorm.DB) error {
 		var invitee models.User
-		result := tx.Where("email = ?", invite.Email).Find(&invitee)
+		result := tx.Where("email = ?", invite.Email).
+			Order("role = 'guest', created_at, id").
+			Limit(1).
+			Find(&invitee)
+		if result.Error != nil {
+			return result.Error
+		}
 
 		if result.RowsAffected == 0 {
 			inviteRecord := models.Invite{
