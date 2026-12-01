@@ -110,9 +110,6 @@ export const useBucketMembersData = (bucket: IBucket) => {
       ],
       t("bucket.view.members.member_added"),
     );
-
-    setNewMemberEmail("");
-    setNewMemberGroup("viewer");
   };
 
   const updateMemberRole = (email: string, newGroup: string) => {
