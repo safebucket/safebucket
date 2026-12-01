@@ -11,6 +11,9 @@ export default [
   jsxA11y.flatConfigs.recommended,
   i18next.configs["flat/recommended"],
   {
+    settings: {
+      "import-x/internal-regex": "^$",
+    },
     rules: {
       // Set i18next to warn initially - flip to "error" once translations are complete
       "i18next/no-literal-string": "warn",
