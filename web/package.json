@@ -61,14 +61,14 @@
     "@vitejs/plugin-react": "^6.3.0",
     "eslint-plugin-i18next": "^6.1.5",
     "eslint-plugin-jsx-a11y": "^6.10.2",
-    "i18next-cli": "^1.95.3",
+    "i18next-cli": "^1.95.7",
     "jsdom": "^31.0.1",
     "knip": "^6.48.0",
     "prettier": "^3.10.1",
     "prettier-plugin-tailwindcss": "^0.8.1",
     "typescript": "^6.0.3",
     "vite": "^8.4.0",
-    "vitest": "^5.1.0",
+    "vitest": "^5.1.2",
     "web-vitals": "^6.2.3"
   }
 }
