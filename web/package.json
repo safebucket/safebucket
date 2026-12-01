@@ -66,7 +66,7 @@
     "knip": "^6.48.0",
     "prettier": "^3.10.1",
     "prettier-plugin-tailwindcss": "^0.8.1",
-    "typescript": "^7.0.2",
+    "typescript": "^6.0.3",
     "vite": "^8.4.0",
     "vitest": "^5.1.0",
     "web-vitals": "^6.2.3"

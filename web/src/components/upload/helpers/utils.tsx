@@ -1,5 +1,3 @@
-import React from "react";
-
 import {
   AlertCircle,
   CircleCheck,
@@ -7,6 +5,7 @@ import {
   FileIcon,
   Upload,
 } from "lucide-react";
+import type React from "react";
 
 import type { UploadStatus } from "./types";
 

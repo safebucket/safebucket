@@ -1,8 +1,8 @@
-import * as React from "react";
 import { Dialog as DialogPrimitive } from "radix-ui";
 
 import { XIcon } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import type * as React from "react";
 import { cn } from "@/lib/utils";
 import { blockEvents } from "@/lib/block-events.ts";
 import { Button } from "@/components/ui/button";
