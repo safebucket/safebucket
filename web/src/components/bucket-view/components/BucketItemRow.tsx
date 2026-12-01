@@ -32,6 +32,7 @@ export const BucketItemRow: FC<IBucketItemRowProps> = ({
       {...attributes}
       ref={setNodeRef}
       onPointerDown={(event) => {
+        if (!event.currentTarget.contains(event.target as Node)) return;
         onPointerDown?.(event);
         listeners?.onPointerDown(event);
       }}
