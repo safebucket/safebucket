@@ -81,7 +81,7 @@ func decryptJWE(secret, jweCompact string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	obj, err := jose.ParseEncrypted(
+	obj, err := jose.ParseEncryptedCompact(
 		jweCompact,
 		[]jose.KeyAlgorithm{jose.DIRECT},
 		[]jose.ContentEncryption{jose.A256GCM},
