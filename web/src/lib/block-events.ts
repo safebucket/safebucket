@@ -11,7 +11,6 @@ const blockDrop = (e: DragEvent) => {
 export const blockEvents = {
   onClick: stop,
   onDoubleClick: stop,
-  onPointerDown: stop,
   onContextMenu: stop,
   onDragEnter: stop,
   onDragLeave: stop,
