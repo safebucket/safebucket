@@ -35,6 +35,7 @@ func buildAppSettings(app AppConfiguration) AppSettings {
 		TrashRetentionDays:    app.TrashRetentionDays,
 		MaxFileVersions:       app.MaxFileVersions,
 		AllowRedirectDownload: app.AllowRedirectDownload,
+		AllowUserSearch:       app.AllowUserSearch,
 		TLSEnabled:            app.TLSCertFile != "" && app.TLSKeyFile != "",
 	}
 }
