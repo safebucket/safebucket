@@ -65,7 +65,10 @@ export type FileSystemEntry = {
 };
 
 export type FileSystemFileEntry = FileSystemEntry & {
-  file: (callback: (file: File) => void) => void;
+  file: (
+    successCallback: (file: File) => void,
+    errorCallback?: (error: DOMException) => void,
+  ) => void;
 };
 
 export type FileSystemDirectoryEntry = FileSystemEntry & {

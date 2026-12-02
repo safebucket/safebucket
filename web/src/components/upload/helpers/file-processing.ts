@@ -12,9 +12,10 @@ export const processFileEntry = (
   currentPath: string,
 ): Promise<FileWithPath | null> =>
   new Promise((resolve) => {
-    entry.file((file) => {
-      resolve({ file, relativePath: currentPath });
-    });
+    entry.file(
+      (file) => resolve({ file, relativePath: currentPath }),
+      () => resolve(null),
+    );
   });
 
 export const processEntry = async (
@@ -61,17 +62,15 @@ export const processEntry = async (
 export const processDroppedItems = async (
   items: DataTransferItemList,
 ): Promise<Array<FileWithPath>> => {
-  const allFiles: Array<FileWithPath> = [];
+  const entries = Array.from(items)
+    .filter((item) => item.kind === "file")
+    .map((item) => item.webkitGetAsEntry())
+    .filter((entry) => entry !== null);
 
-  for (let i = 0; i < items.length; i++) {
-    const item = items[i];
-    if (item.kind === "file") {
-      const entry = item.webkitGetAsEntry();
-      if (entry) {
-        const files = await processEntry(entry as FileSystemEntry);
-        allFiles.push(...files);
-      }
-    }
+  const allFiles: Array<FileWithPath> = [];
+  for (const entry of entries) {
+    const files = await processEntry(entry as FileSystemEntry);
+    allFiles.push(...files);
   }
 
   return allFiles;
@@ -80,6 +79,8 @@ export const processDroppedItems = async (
 export const extractFilesFromDrop = async (
   dataTransfer: DataTransfer,
 ): Promise<Array<FileWithPath>> => {
+  const droppedFiles = Array.from(dataTransfer.files);
+
   if (dataTransfer.items.length > 0) {
     const files = await processDroppedItems(dataTransfer.items);
     if (files.length > 0) {
@@ -88,8 +89,8 @@ export const extractFilesFromDrop = async (
   }
 
   // Fallback for simple file drops
-  if (dataTransfer.files.length > 0) {
-    return Array.from(dataTransfer.files).map((file) => ({
+  if (droppedFiles.length > 0) {
+    return droppedFiles.map((file) => ({
       file,
       relativePath: "",
     }));
