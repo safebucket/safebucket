@@ -59,10 +59,7 @@ const names = (result: Array<{ file: File }>) => result.map((f) => f.file.name);
 describe("extractFilesFromDrop", () => {
   it("returns every dropped file when the item list is emptied after the first await", async () => {
     const files = ["a.txt", "b.txt", "c.txt"].map((n) => new File([n], n));
-    const dataTransfer = createDataTransfer(
-      files.map(fakeFile),
-      files,
-    );
+    const dataTransfer = createDataTransfer(files.map(fakeFile), files);
 
     const result = await extractFilesFromDrop(dataTransfer);
 
