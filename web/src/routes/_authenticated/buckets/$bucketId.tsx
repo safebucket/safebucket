@@ -64,7 +64,7 @@ function BucketLayout() {
           }
         />
 
-        <div className="bg-card ring-foreground/10 flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl shadow-sm ring-1">
+        <div className="bg-card ring-border flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl shadow-sm ring-1">
           <div className="border-border flex w-full justify-start gap-1 overflow-x-auto border-b px-6 pt-2">
             {tabs.map((tab) => (
               <TabLink key={tab.to} to={tab.to} params={{ bucketId }}>
@@ -75,7 +75,7 @@ function BucketLayout() {
 
           <DragDropZone
             bucketId={bucketId}
-            className="bg-muted/40 min-h-0 flex-1 overflow-y-auto p-6"
+            className="bg-muted/20 min-h-0 flex-1 overflow-y-auto p-6"
             onFilesDropped={uploadDialog.openWithFiles}
           >
             <Outlet />
