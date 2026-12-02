@@ -210,7 +210,7 @@ export const FilePreviewDialog: FC<IFilePreviewDialogProps> = ({
               <Button
                 variant="secondary"
                 size="icon"
-                className="absolute inset-y-0 left-3 my-auto rounded-full shadow-md"
+                className="absolute inset-y-0 left-3 my-auto rounded-full border-0 shadow-md"
                 aria-label={t("file_actions.previous_file")}
                 onClick={onPrevious}
               >
@@ -221,7 +221,7 @@ export const FilePreviewDialog: FC<IFilePreviewDialogProps> = ({
               <Button
                 variant="secondary"
                 size="icon"
-                className="absolute inset-y-0 right-3 my-auto rounded-full shadow-md"
+                className="absolute inset-y-0 right-3 my-auto rounded-full border-0 shadow-md"
                 aria-label={t("file_actions.next_file")}
                 onClick={onNext}
               >
