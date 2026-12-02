@@ -290,6 +290,8 @@
     "pdf_next_page": "Page suivante",
     "pdf_page": "Page {{current}} sur {{total}}",
     "download": "Télécharger",
+    "previous_file": "Fichier précédent",
+    "next_file": "Fichier suivant",
     "new_folder": "Nouveau dossier",
     "move_to_trash": "Déplacer vers la corbeille",
     "new_folder_dialog": {

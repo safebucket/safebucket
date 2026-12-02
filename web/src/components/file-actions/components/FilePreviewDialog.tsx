@@ -1,8 +1,15 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useQuery } from "@tanstack/react-query";
-import { Download, LoaderCircle, MessageSquare, XIcon } from "lucide-react";
-import type { FC, ReactNode } from "react";
+import {
+  ChevronLeft,
+  ChevronRight,
+  Download,
+  LoaderCircle,
+  MessageSquare,
+  XIcon,
+} from "lucide-react";
+import type { FC, KeyboardEvent, ReactNode } from "react";
 
 import type { IFile } from "@/types/file.ts";
 import { PDFPreview } from "@/components/file-actions/components/PDFPreview";
@@ -22,6 +29,8 @@ import { cn, formatFileSize } from "@/lib/utils";
 const INLINE_PREVIEW_MAX_BYTES = 100 * 1024 * 1024; // 100 MiB
 const CAN_STREAM = new Set(["video", "audio"]);
 const DESKTOP_QUERY = "(min-width: 768px)";
+const KEYBOARD_CONSUMERS =
+  "input, textarea, select, video, audio, [contenteditable]";
 
 interface IFilePreviewDialogProps {
   open: boolean;
@@ -31,6 +40,8 @@ interface IFilePreviewDialogProps {
   onDownload: () => void;
   comments?: ReactNode;
   commentCount?: number;
+  onPrevious?: () => void;
+  onNext?: () => void;
 }
 
 export const FilePreviewDialog: FC<IFilePreviewDialogProps> = ({
@@ -41,6 +52,8 @@ export const FilePreviewDialog: FC<IFilePreviewDialogProps> = ({
   onDownload,
   comments,
   commentCount,
+  onPrevious,
+  onNext,
 }: IFilePreviewDialogProps) => {
   const { t } = useTranslation();
   const [showComments, setShowComments] = useState(
@@ -61,10 +74,29 @@ export const FilePreviewDialog: FC<IFilePreviewDialogProps> = ({
 
   const url = data?.url;
 
+  const handleKeyDown = (event: KeyboardEvent) => {
+    if (
+      event.target instanceof Element &&
+      event.target.closest(KEYBOARD_CONSUMERS)
+    ) {
+      return;
+    }
+    const action =
+      event.key === "ArrowLeft"
+        ? onPrevious
+        : event.key === "ArrowRight"
+          ? onNext
+          : undefined;
+    if (!action) return;
+    event.preventDefault();
+    action();
+  };
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         showCloseButton={false}
+        onKeyDown={handleKeyDown}
         className={cn(
           "flex flex-col gap-0 overflow-hidden p-0",
           comments ? "h-[90dvh] sm:max-w-6xl" : "h-[75dvh] sm:max-w-4xl",
@@ -111,7 +143,7 @@ export const FilePreviewDialog: FC<IFilePreviewDialogProps> = ({
         <div className="flex min-h-0 flex-1">
           <div
             className={cn(
-              "flex min-w-0 flex-1 items-center justify-center overflow-hidden bg-muted/30",
+              "relative flex min-w-0 flex-1 items-center justify-center overflow-hidden bg-muted/30",
               showComments && "hidden md:flex",
             )}
           >
@@ -165,7 +197,7 @@ export const FilePreviewDialog: FC<IFilePreviewDialogProps> = ({
               // eslint-disable-next-line jsx-a11y/media-has-caption
               <audio src={url} controls className="w-full max-w-md" />
             )}
-            {url && kind === "pdf" && <PDFPreview url={url} />}
+            {url && kind === "pdf" && <PDFPreview key={file.id} url={url} />}
             {url && kind === "text" && (
               <iframe
                 src={url}
@@ -173,6 +205,28 @@ export const FilePreviewDialog: FC<IFilePreviewDialogProps> = ({
                 sandbox=""
                 className="h-full w-full border-0"
               />
+            )}
+            {onPrevious && (
+              <Button
+                variant="secondary"
+                size="icon"
+                className="absolute inset-y-0 left-3 my-auto rounded-full shadow-md"
+                aria-label={t("file_actions.previous_file")}
+                onClick={onPrevious}
+              >
+                <ChevronLeft />
+              </Button>
+            )}
+            {onNext && (
+              <Button
+                variant="secondary"
+                size="icon"
+                className="absolute inset-y-0 right-3 my-auto rounded-full shadow-md"
+                aria-label={t("file_actions.next_file")}
+                onClick={onNext}
+              >
+                <ChevronRight />
+              </Button>
             )}
           </div>
           {comments && showComments && (

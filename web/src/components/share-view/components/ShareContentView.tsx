@@ -148,6 +148,15 @@ export const ShareContentView: FC<IShareContentViewProps> = ({
     return [...folderItems, ...fileItems];
   }, [content, currentFolderId]);
 
+  const files = items.filter(isFile);
+  const previewIndex = previewItem
+    ? files.findIndex((file) => file.id === previewItem.id)
+    : -1;
+  const previousPreview =
+    previewIndex > 0 ? files[previewIndex - 1] : undefined;
+  const nextPreview =
+    previewIndex >= 0 ? files[previewIndex + 1] : undefined;
+
   const handleOpenItem = (item: BucketItem) => {
     if (isFolder(item)) {
       setFolderHistory((previous) => [...previous, currentFolderId ?? ""]);
@@ -293,6 +302,10 @@ export const ShareContentView: FC<IShareContentViewProps> = ({
             setPreviewItem(null);
             handleDownload(fileToDownload);
           }}
+          onPrevious={
+            previousPreview && (() => setPreviewItem(previousPreview))
+          }
+          onNext={nextPreview && (() => setPreviewItem(nextPreview))}
         />
       )}
 
