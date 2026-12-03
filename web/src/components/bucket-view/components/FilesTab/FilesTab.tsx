@@ -7,6 +7,7 @@ import { BucketGridView } from "@/components/bucket-view/components/BucketGridVi
 import { FolderPathBar } from "@/components/bucket-view/components/FolderPathBar";
 import { useBulkDownload } from "@/components/bucket-view/hooks/useBulkDownload";
 import { useBulkTrash } from "@/components/bucket-view/hooks/useBulkTrash";
+import { useFilesLayout } from "@/components/bucket-view/hooks/useFilesLayout";
 import { FilesTable } from "@/components/bucket-view/components/FilesTable";
 import { FilesDndProvider } from "@/components/bucket-view/components/FilesDndProvider/FilesDndProvider";
 import { FilesToolbar } from "@/components/bucket-view/components/FilesTab/components/FilesToolbar";
@@ -37,7 +38,7 @@ export const FilesTab: FC<IFilesTabProps> = ({
   const newFolderDialog = useDialog();
   const bulkTrashDialog = useDialog();
   const [query, setQuery] = useState("");
-  const [layout, setLayout] = useState<"list" | "grid">("list");
+  const { layout, setLayout } = useFilesLayout();
   const [selected, setSelected] = useState<BucketItem | null>(null);
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
 

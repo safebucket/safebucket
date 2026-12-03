@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { FC } from "react";
+import type { FilesLayout } from "@/components/bucket-view/hooks/useFilesLayout";
 import { GridActionIcon } from "@/components/bucket-view/components/GridActionIcon";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -18,8 +19,8 @@ import { cn } from "@/lib/utils";
 interface IFilesToolbarProps {
   query: string;
   onQueryChange: (value: string) => void;
-  layout: "list" | "grid";
-  onLayoutChange: (layout: "list" | "grid") => void;
+  layout: FilesLayout;
+  onLayoutChange: (layout: FilesLayout) => void;
   isContributor: boolean;
   hasSelection: boolean;
   isRunning: boolean;
