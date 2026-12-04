@@ -312,7 +312,7 @@
   "move_dialog": {
     "title_one": "Déplacer {{count}} élément",
     "title_other": "Déplacer {{count}} éléments",
-    "description": "Choisissez le dossier de destination.",
+    "description": "Choisissez le dossier de destination",
     "no_subfolders": "Aucun sous-dossier",
     "new_folder_placeholder": "Nom du dossier",
     "confirm": "Déplacer ici"

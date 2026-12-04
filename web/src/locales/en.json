@@ -312,7 +312,7 @@
   "move_dialog": {
     "title_one": "Move {{count}} item",
     "title_other": "Move {{count}} items",
-    "description": "Choose the destination folder.",
+    "description": "Choose the destination folder",
     "no_subfolders": "No subfolders",
     "new_folder_placeholder": "Folder name",
     "confirm": "Move here"

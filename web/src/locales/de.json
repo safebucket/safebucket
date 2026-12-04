@@ -312,7 +312,7 @@
   "move_dialog": {
     "title_one": "{{count}} Element verschieben",
     "title_other": "{{count}} Elemente verschieben",
-    "description": "Wählen Sie den Zielordner.",
+    "description": "Wählen Sie den Zielordner",
     "no_subfolders": "Keine Unterordner",
     "new_folder_placeholder": "Ordnername",
     "confirm": "Hierher verschieben"
