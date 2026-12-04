@@ -8,6 +8,7 @@ export const defaultConfig: IConfig = {
   requiresUploadConfirmation: false,
   trashRetentionDays: 7,
   allowCustomShareIDs: true,
+  allowUserSearch: true,
 };
 
 export const configQueryOptions = () =>

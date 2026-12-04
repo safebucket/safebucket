@@ -102,6 +102,11 @@ export function AdminSettingsDetails() {
                 >
                   <BoolValue value={settings.app.allow_redirect_download} />
                 </SettingRow>
+                <SettingRow
+                  label={t("admin.settings.fields.allow_user_search")}
+                >
+                  <BoolValue value={settings.app.allow_user_search} />
+                </SettingRow>
                 <SettingRow label={t("admin.settings.fields.tls")}>
                   <BoolValue value={settings.app.tls_enabled} />
                 </SettingRow>
