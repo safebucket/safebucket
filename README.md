@@ -1,8 +1,11 @@
-<a href="https://docs.safebucket.io" target="_blank" rel="noopener">
-  <picture>
-    <img src="./assets/safebucket_banner.png" alt="Safebucket">
-  </picture>
-</a>
+<p align="center">
+  <a href="https://docs.safebucket.io" target="_blank" rel="noopener">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="./assets/banner_dark.svg">
+      <img src="./assets/banner_light.svg" alt="Safebucket: file sharing on your infrastructure">
+    </picture>
+  </a>
+</p>
 
 <div align="center">
   <h2>

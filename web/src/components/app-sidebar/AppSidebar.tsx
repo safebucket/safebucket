@@ -8,6 +8,7 @@ import { nav } from "@/components/app-sidebar/helpers/nav";
 import { useLogout } from "@/hooks/useAuth";
 import { useBucketsData } from "@/components/bucket-view/hooks/useBucketsData";
 import { BUCKET_DESCRIPTION_MAX_LENGTH } from "@/components/bucket-view/helpers/constants";
+import { Logo } from "@/components/common/Logo";
 import { FormDialog } from "@/components/dialogs/components/FormDialog";
 import { useDialog } from "@/components/dialogs/hooks/useDialog";
 import { useCurrentUser } from "@/queries/user";
@@ -52,7 +53,7 @@ export const AppSidebar: FC = () => {
         <SidebarMenu>
           <SidebarMenuItem>
             <Link to="/" className="cursor-pointer">
-              <img src="/safebucket_banner.png" alt="SafeBucket Logo" />
+              <Logo className="h-12 w-auto px-2 py-2" />
             </Link>
             <Separator className="mt-2" />
           </SidebarMenuItem>
