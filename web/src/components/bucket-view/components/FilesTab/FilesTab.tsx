@@ -10,6 +10,8 @@ import { useBulkTrash } from "@/components/bucket-view/hooks/useBulkTrash";
 import { FilesTable } from "@/components/bucket-view/components/FilesTable";
 import { FilesDndProvider } from "@/components/bucket-view/components/FilesDndProvider/FilesDndProvider";
 import { FilesToolbar } from "@/components/bucket-view/components/FilesTab/components/FilesToolbar";
+import { MoveItemsDialog } from "@/components/bucket-view/components/MoveItemsDialog/MoveItemsDialog";
+import { resolveDragIds } from "@/components/bucket-view/helpers/utils";
 import { CustomAlertDialog } from "@/components/dialogs/components/CustomAlertDialog";
 import { FormDialog } from "@/components/dialogs/components/FormDialog";
 import { useDialog } from "@/components/dialogs/hooks/useDialog";
@@ -40,6 +42,7 @@ export const FilesTab: FC<IFilesTabProps> = ({
   const [layout, setLayout] = useState<"list" | "grid">("list");
   const [selected, setSelected] = useState<BucketItem | null>(null);
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
+  const [moveIds, setMoveIds] = useState<Array<string> | null>(null);
 
   const clearRowSelection = useCallback(() => setRowSelection({}), []);
 
@@ -82,6 +85,16 @@ export const FilesTab: FC<IFilesTabProps> = ({
     [rowSelection],
   );
 
+  const requestMove = useCallback(
+    (itemId: string) => setMoveIds(resolveDragIds(selectedIds, itemId)),
+    [selectedIds],
+  );
+
+  const handleMoved = useCallback(() => {
+    setMoveIds(null);
+    clearRowSelection();
+  }, [clearRowSelection]);
+
   return (
     <FilesDndProvider
       bucketId={bucket.id}
@@ -105,6 +118,7 @@ export const FilesTab: FC<IFilesTabProps> = ({
           onNewFolder={newFolderDialog.trigger}
           onBulkDownload={start}
           onBulkTrash={bulkTrashDialog.trigger}
+          onBulkMove={() => setMoveIds(selectedIds)}
         />
 
         {layout === "list" ? (
@@ -116,6 +130,7 @@ export const FilesTab: FC<IFilesTabProps> = ({
             setRowSelection={setRowSelection}
             enabled={isContributor}
             selectedIds={selectedIds}
+            onMove={isContributor ? requestMove : undefined}
           />
         ) : (
           <BucketGridView
@@ -124,6 +139,7 @@ export const FilesTab: FC<IFilesTabProps> = ({
             setSelected={setSelected}
             enabled={isContributor}
             selectedIds={selectedIds}
+            onMove={isContributor ? requestMove : undefined}
           />
         )}
 
@@ -170,6 +186,16 @@ export const FilesTab: FC<IFilesTabProps> = ({
           cancelLabel={t("bucket.bulk_trash.cancel")}
           onConfirm={bulkTrash.run}
         />
+
+        {moveIds && (
+          <MoveItemsDialog
+            bucketId={bucket.id}
+            itemIds={moveIds}
+            initialFolderId={folderId}
+            onOpenChange={(open) => !open && setMoveIds(null)}
+            onMoved={handleMoved}
+          />
+        )}
 
         <UploadDialog
           {...uploadDialog.dialogProps}

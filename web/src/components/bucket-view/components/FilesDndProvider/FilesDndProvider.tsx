@@ -14,7 +14,7 @@ import {
   cursorToTopLeft,
   resolveDragIds,
 } from "@/components/bucket-view/helpers/utils";
-import { useMoveItems } from "@/components/bucket-view/components/FilesDndProvider/hooks/useMoveItems";
+import { useMoveItems } from "@/components/bucket-view/hooks/useMoveItems";
 import { DragPreview } from "@/components/bucket-view/components/FilesDndProvider/components/DragPreview";
 
 interface IFilesDndProviderProps {

@@ -27,6 +27,7 @@ interface IFilesTableProps {
   setRowSelection: OnChangeFn<RowSelectionState>;
   enabled: boolean;
   selectedIds: Array<string>;
+  onMove?: (itemId: string) => void;
 }
 
 export const FilesTable: FC<IFilesTableProps> = ({
@@ -37,6 +38,7 @@ export const FilesTable: FC<IFilesTableProps> = ({
   setRowSelection,
   enabled,
   selectedIds,
+  onMove,
 }: IFilesTableProps) => {
   const { t } = useTranslation();
   const openItem = useOpenBucketItem();
@@ -103,10 +105,10 @@ export const FilesTable: FC<IFilesTableProps> = ({
         header: "",
         headerClassName: "w-13",
         cellClassName: "text-right",
-        cell: (item) => <RowActionsMenu item={item} />,
+        cell: (item) => <RowActionsMenu item={item} onMove={onMove} />,
       },
     ],
-    [t],
+    [t, onMove],
   );
 
   return (
@@ -125,7 +127,7 @@ export const FilesTable: FC<IFilesTableProps> = ({
       onRowClick={setSelected}
       onRowDoubleClick={openItem}
       renderRow={(item, row) => (
-        <FileActions file={item} type="context">
+        <FileActions file={item} type="context" onMove={onMove}>
           {row}
         </FileActions>
       )}

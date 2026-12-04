@@ -73,7 +73,8 @@
     "FILE_VERSION_NOT_DELETABLE": "Cette version ne peut pas être supprimée. Actualisez l’historique des versions.",
     "COMMENT_NOT_FOUND": "Ce commentaire n'existe plus.",
     "FILE_NOT_FOUND": "Ce fichier n'est plus disponible.",
-    "FILE_EXPIRED": "Ce fichier a expiré."
+    "FILE_EXPIRED": "Ce fichier a expiré.",
+    "FOLDER_ALREADY_EXISTS": "Un dossier portant ce nom existe déjà."
   },
   "toast": {
     "download_started": "Téléchargement démarré pour le fichier {{filename}}",
@@ -293,6 +294,7 @@
     "previous_file": "Fichier précédent",
     "next_file": "Fichier suivant",
     "new_folder": "Nouveau dossier",
+    "move_to": "Déplacer vers...",
     "move_to_trash": "Déplacer vers la corbeille",
     "new_folder_dialog": {
       "title": "Nouveau dossier",
@@ -306,6 +308,14 @@
     },
     "share": "Partager",
     "menu_label": "Actions"
+  },
+  "move_dialog": {
+    "title_one": "Déplacer {{count}} élément",
+    "title_other": "Déplacer {{count}} éléments",
+    "description": "Choisissez le dossier de destination.",
+    "no_subfolders": "Aucun sous-dossier",
+    "new_folder_placeholder": "Nom du dossier",
+    "confirm": "Déplacer ici"
   },
   "quick_share": {
     "title": "Partage rapide",
@@ -453,7 +463,8 @@
       },
       "actions": {
         "bulk_download": "Télécharger la sélection",
-        "bulk_trash": "Mettre la sélection à la corbeille"
+        "bulk_trash": "Mettre la sélection à la corbeille",
+        "bulk_move": "Déplacer la sélection"
       },
       "members": {
         "member": "Membre",
