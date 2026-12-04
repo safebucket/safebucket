@@ -27,19 +27,19 @@ type AdminService struct {
 func (s AdminService) Routes() chi.Router {
 	r := chi.NewRouter()
 
-	r.With(m.AuthorizeRole(models.RoleAdmin)).
-		With(m.ValidateQuery[models.AdminStatsQueryParams]).
+	r.Use(m.AuthorizeRole(models.RoleAdmin))
+
+	r.With(m.ValidateQuery[models.AdminStatsQueryParams]).
 		Get("/stats", handlers.GetOneWithQueryHandler(s.GetStats))
 
-	r.With(m.AuthorizeRole(models.RoleAdmin)).
-		With(m.ValidateQuery[models.AdminActivityQueryParams]).
+	r.With(m.ValidateQuery[models.AdminActivityQueryParams]).
 		Get("/activity", handlers.GetOneWithQueryHandler(s.GetActivity))
 
-	r.With(m.AuthorizeRole(models.RoleAdmin)).
-		Get("/buckets", handlers.GetListHandler(s.GetBucketList))
+	r.Get("/buckets", handlers.GetListHandler(s.GetBucketList))
 
-	r.With(m.AuthorizeRole(models.RoleAdmin)).
-		Get("/settings", handlers.GetOneHandler(s.GetSettings))
+	r.Get("/settings", handlers.GetOneHandler(s.GetSettings))
+
+	r.Mount("/users", AdminUserService{DB: s.DB, Cache: s.Cache}.Routes())
 
 	return r
 }
