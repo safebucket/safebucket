@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { CheckCircle, LoaderCircle, Trash2 } from "lucide-react";
-import type { FC } from "react";
+import type { FC, MouseEvent } from "react";
 
 import type { BucketItem } from "@/types/bucket.ts";
 import { FileStatus } from "@/types/file.ts";
@@ -14,8 +14,8 @@ import { Badge } from "@/components/ui/badge";
 
 interface IFileGridCardProps {
   file: BucketItem;
-  selected: BucketItem | null;
-  setSelected: (item: BucketItem) => void;
+  isSelected: boolean;
+  onClick: (item: BucketItem, event: MouseEvent<HTMLElement>) => void;
   onDoubleClick: (item: BucketItem) => void;
   enabled: boolean;
   selectedIds: Array<string>;
@@ -24,15 +24,14 @@ interface IFileGridCardProps {
 
 export const FileGridCard: FC<IFileGridCardProps> = ({
   file,
-  selected,
-  setSelected,
+  isSelected,
+  onClick,
   onDoubleClick,
   enabled,
   selectedIds,
   onMove,
 }: IFileGridCardProps) => {
   const { t } = useTranslation();
-  const isSelected = selected?.id === file.id;
   const itemIsFolder = isFolder(file);
 
   const { attributes, listeners, setNodeRef, isDragging, isOver } =
@@ -83,16 +82,17 @@ export const FileGridCard: FC<IFileGridCardProps> = ({
     <FileActions file={file} type="context" onMove={onMove}>
       <Card
         ref={setNodeRef}
+        data-item-id={file.id}
         {...attributes}
         {...listeners}
         style={isDragging ? { opacity: 0.4 } : undefined}
         className={cn(
-          "relative flex cursor-pointer flex-col gap-4 p-5 transition-all hover:shadow-md min-h-[180px]",
+          "relative flex cursor-pointer flex-col gap-4 p-5 transition-all hover:shadow-md min-h-[180px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
           isSelected &&
             "bg-primary text-primary-foreground ring-2 ring-primary",
           isOver && "bg-primary/10 ring-primary ring-2",
         )}
-        onClick={() => setSelected(file)}
+        onClick={(event) => onClick(file, event)}
         onDoubleClick={() => onDoubleClick(file)}
       >
         <div className="flex items-start gap-4">

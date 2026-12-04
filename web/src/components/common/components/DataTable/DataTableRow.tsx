@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import type { ComponentProps } from "react";
+import type { ComponentProps, MouseEvent } from "react";
 import type {
   IDataTableColumn,
   IDataTableSelection,
@@ -22,9 +22,8 @@ export interface IDataTableRowProps<TData> extends ComponentProps<"tr"> {
   columns: Array<IDataTableColumn<TData>>;
   selection?: IDataTableSelection<TData>;
   isSelected: boolean;
-  isActive: boolean;
   interactive: boolean;
-  onRowClick?: (row: TData) => void;
+  onRowClick?: (row: TData, event: MouseEvent<HTMLTableRowElement>) => void;
   onRowDoubleClick?: (row: TData) => void;
 }
 
@@ -34,7 +33,6 @@ export function DataTableRow<TData>({
   columns,
   selection,
   isSelected,
-  isActive,
   interactive,
   onRowClick,
   onRowDoubleClick,
@@ -46,13 +44,12 @@ export function DataTableRow<TData>({
   return (
     <tr
       {...trProps}
-      onClick={onRowClick ? () => onRowClick(row) : undefined}
+      onClick={onRowClick ? (event) => onRowClick(row, event) : undefined}
       onDoubleClick={onRowDoubleClick ? () => onRowDoubleClick(row) : undefined}
       className={cn(
         "border-border hover:bg-muted/50 border-t transition-colors",
         interactive && "cursor-pointer",
-        isActive && "bg-accent/60",
-        isSelected && "bg-primary/5",
+        isSelected && "bg-accent/60 hover:bg-accent/70",
         className,
       )}
     >
@@ -65,6 +62,11 @@ export function DataTableRow<TData>({
             aria-label={t("bucket.bulk_download.select_row")}
             checked={isSelected}
             disabled={!(selection.getIsSelectable?.(row) ?? true)}
+            onClick={(event) => {
+              if (!selection.onRowCheckboxClick) return;
+              event.preventDefault();
+              selection.onRowCheckboxClick(row, event);
+            }}
             onCheckedChange={(value) =>
               selection.onRowSelectionChange((prev) => {
                 const next = { ...prev };

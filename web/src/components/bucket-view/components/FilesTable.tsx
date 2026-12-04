@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import type { FC } from "react";
+import type { FC, MouseEvent } from "react";
 import type { OnChangeFn, RowSelectionState } from "@tanstack/react-table";
 import type { IDataTableColumn } from "@/components/common/components/DataTable/DataTable";
 import type { IDataTableRowProps } from "@/components/common/components/DataTable/DataTableRow";
@@ -11,34 +11,30 @@ import { FileIconView } from "@/components/bucket-view/components/FileIconView";
 import { FileStatusBadge } from "@/components/bucket-view/components/FileStatusBadge";
 import { RowActionsMenu } from "@/components/bucket-view/components/RowActionsMenu";
 import { FileActions } from "@/components/file-actions/FileActions";
-import { isFolder } from "@/components/bucket-view/helpers/utils";
+import { isFolder, isSelectable } from "@/components/bucket-view/helpers/utils";
 import { useOpenBucketItem } from "@/components/bucket-view/hooks/useOpenBucketItem";
 import { formatDate, formatFileSize } from "@/lib/utils";
-import { FileStatus } from "@/types/file.ts";
-
-const isSelectable = (item: BucketItem): boolean =>
-  isFolder(item) || item.status === FileStatus.uploaded;
 
 interface IFilesTableProps {
   items: Array<BucketItem>;
-  selected: BucketItem | null;
-  setSelected: (item: BucketItem) => void;
   rowSelection: RowSelectionState;
   setRowSelection: OnChangeFn<RowSelectionState>;
   enabled: boolean;
   selectedIds: Array<string>;
   onMove?: (itemId: string) => void;
+  onItemClick: (item: BucketItem, event: MouseEvent<HTMLElement>) => void;
+  onItemCheck: (item: BucketItem, event: MouseEvent) => void;
 }
 
 export const FilesTable: FC<IFilesTableProps> = ({
   items,
-  selected,
-  setSelected,
   rowSelection,
   setRowSelection,
   enabled,
   selectedIds,
   onMove,
+  onItemClick,
+  onItemCheck,
 }: IFilesTableProps) => {
   const { t } = useTranslation();
   const openItem = useOpenBucketItem();
@@ -123,15 +119,15 @@ export const FilesTable: FC<IFilesTableProps> = ({
         rowSelection,
         onRowSelectionChange: setRowSelection,
         getIsSelectable: isSelectable,
+        onRowCheckboxClick: onItemCheck,
       }}
-      onRowClick={setSelected}
+      onRowClick={onItemClick}
       onRowDoubleClick={openItem}
       renderRow={(item, row) => (
         <FileActions file={item} type="context" onMove={onMove}>
           {row}
         </FileActions>
       )}
-      isRowActive={(item) => selected?.id === item.id}
       rowComponent={rowComponent}
     />
   );
