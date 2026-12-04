@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import {
   Download,
   Eye,
+  FolderInput,
   History,
   MessageSquare,
   Share2,
@@ -43,12 +44,14 @@ interface IFileActionsProps {
   children: ReactNode;
   file: BucketItem;
   type: "context" | "dropdown";
+  onMove?: (itemId: string) => void;
 }
 
 export const FileActions: FC<IFileActionsProps> = ({
   children,
   file,
   type,
+  onMove,
 }: IFileActionsProps) => {
   const { t } = useTranslation();
   const { trashRetentionDays } = useConfig();
@@ -75,7 +78,7 @@ export const FileActions: FC<IFileActionsProps> = ({
   const isTrashed =
     file.status === FileStatus.deleted || file.status === FolderStatus.deleted;
 
-  const canShare = isFile(file)
+  const isActive = isFile(file)
     ? file.status === FileStatus.uploaded
     : file.status === FolderStatus.created;
 
@@ -111,10 +114,16 @@ export const FileActions: FC<IFileActionsProps> = ({
               {t("file_comments.see_comments")}
             </MenuItem>
           )}
-          {isOwner && canShare && (
+          {isOwner && isActive && (
             <MenuItem onClick={shareDialog.trigger}>
               <Share2 className="mr-2 h-4 w-4" />
               {t("file_actions.share")}
+            </MenuItem>
+          )}
+          {isContributor && isActive && onMove && (
+            <MenuItem onClick={() => onMove(file.id)}>
+              <FolderInput className="mr-2 h-4 w-4" />
+              {t("file_actions.move_to")}
             </MenuItem>
           )}
           {isContributor && (

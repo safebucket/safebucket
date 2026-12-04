@@ -19,6 +19,7 @@ interface IFileGridCardProps {
   onDoubleClick: (item: BucketItem) => void;
   enabled: boolean;
   selectedIds: Array<string>;
+  onMove?: (itemId: string) => void;
 }
 
 export const FileGridCard: FC<IFileGridCardProps> = ({
@@ -28,6 +29,7 @@ export const FileGridCard: FC<IFileGridCardProps> = ({
   onDoubleClick,
   enabled,
   selectedIds,
+  onMove,
 }: IFileGridCardProps) => {
   const { t } = useTranslation();
   const isSelected = selected?.id === file.id;
@@ -78,7 +80,7 @@ export const FileGridCard: FC<IFileGridCardProps> = ({
   };
 
   return (
-    <FileActions file={file} type="context">
+    <FileActions file={file} type="context" onMove={onMove}>
       <Card
         ref={setNodeRef}
         {...attributes}

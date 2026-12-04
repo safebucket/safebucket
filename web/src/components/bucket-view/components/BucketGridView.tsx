@@ -11,6 +11,7 @@ interface IBucketGridViewProps {
   setSelected: (item: BucketItem) => void;
   enabled: boolean;
   selectedIds: Array<string>;
+  onMove?: (itemId: string) => void;
 }
 
 export const BucketGridView: FC<IBucketGridViewProps> = ({
@@ -19,6 +20,7 @@ export const BucketGridView: FC<IBucketGridViewProps> = ({
   setSelected,
   enabled,
   selectedIds,
+  onMove,
 }: IBucketGridViewProps) => {
   const { t } = useTranslation();
   const openItem = useOpenBucketItem();
@@ -51,6 +53,7 @@ export const BucketGridView: FC<IBucketGridViewProps> = ({
           onDoubleClick={openItem}
           enabled={enabled}
           selectedIds={selectedIds}
+          onMove={onMove}
         />
       ))}
     </div>

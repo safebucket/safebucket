@@ -73,7 +73,8 @@
     "FILE_VERSION_NOT_DELETABLE": "This version cannot be deleted. Refresh the version history.",
     "COMMENT_NOT_FOUND": "This comment no longer exists.",
     "FILE_NOT_FOUND": "This file is no longer available.",
-    "FILE_EXPIRED": "This file has expired."
+    "FILE_EXPIRED": "This file has expired.",
+    "FOLDER_ALREADY_EXISTS": "A folder with this name already exists."
   },
   "toast": {
     "download_started": "Download started for file {{filename}}",
@@ -293,6 +294,7 @@
     "previous_file": "Previous file",
     "next_file": "Next file",
     "new_folder": "New folder",
+    "move_to": "Move to...",
     "move_to_trash": "Move to trash",
     "new_folder_dialog": {
       "title": "New folder",
@@ -306,6 +308,14 @@
     },
     "share": "Share",
     "menu_label": "Actions"
+  },
+  "move_dialog": {
+    "title_one": "Move {{count}} item",
+    "title_other": "Move {{count}} items",
+    "description": "Choose the destination folder",
+    "no_subfolders": "No subfolders",
+    "new_folder_placeholder": "Folder name",
+    "confirm": "Move here"
   },
   "quick_share": {
     "title": "Quick Share",
@@ -453,7 +463,8 @@
       },
       "actions": {
         "bulk_download": "Download selected",
-        "bulk_trash": "Move selected to trash"
+        "bulk_trash": "Move selected to trash",
+        "bulk_move": "Move selected"
       },
       "members": {
         "member": "Member",
