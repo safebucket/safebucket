@@ -1,6 +1,6 @@
 import { Fragment, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import type { ComponentType, ReactNode } from "react";
+import type { ComponentType, MouseEvent, ReactNode } from "react";
 import type { OnChangeFn, RowSelectionState } from "@tanstack/react-table";
 import type { IDataTableRowProps } from "@/components/common/components/DataTable/DataTableRow";
 import {
@@ -29,6 +29,10 @@ export interface IDataTableSelection<TData> {
   rowSelection: RowSelectionState;
   onRowSelectionChange: OnChangeFn<RowSelectionState>;
   getIsSelectable?: (row: TData) => boolean;
+  onRowCheckboxClick?: (
+    row: TData,
+    event: MouseEvent<HTMLButtonElement>,
+  ) => void;
 }
 
 interface IDataTableProps<TData> {
@@ -40,10 +44,9 @@ interface IDataTableProps<TData> {
   defaultSortId?: string;
   defaultSortDir?: SortDir;
   selection?: IDataTableSelection<TData>;
-  onRowClick?: (row: TData) => void;
+  onRowClick?: (row: TData, event: MouseEvent<HTMLTableRowElement>) => void;
   onRowDoubleClick?: (row: TData) => void;
   renderRow?: (row: TData, rowElement: ReactNode) => ReactNode;
-  isRowActive?: (row: TData) => boolean;
   rowComponent?: ComponentType<IDataTableRowProps<TData>>;
   isLoading?: boolean;
   skeletonRowCount?: number;
@@ -63,7 +66,6 @@ export function DataTable<TData>({
   onRowClick,
   onRowDoubleClick,
   renderRow,
-  isRowActive,
   rowComponent = DataTableRow,
   isLoading = false,
   skeletonRowCount = 3,
@@ -199,7 +201,6 @@ export function DataTable<TData>({
                   columns={columns}
                   selection={selection}
                   isSelected={Boolean(selection?.rowSelection[id])}
-                  isActive={isRowActive?.(row) ?? false}
                   interactive={interactive}
                   onRowClick={onRowClick}
                   onRowDoubleClick={onRowDoubleClick}

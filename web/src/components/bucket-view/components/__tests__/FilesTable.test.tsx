@@ -64,12 +64,12 @@ const renderComponent = () =>
       <DndContext>
         <FilesTable
           items={[FILE]}
-          selected={null}
-          setSelected={vi.fn()}
           rowSelection={{}}
           setRowSelection={vi.fn()}
           enabled
           selectedIds={[]}
+          onItemClick={vi.fn()}
+          onItemCheck={vi.fn()}
         />
       </DndContext>
     </QueryClientProvider>,

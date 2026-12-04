@@ -1,24 +1,22 @@
 import { FolderOpen } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import type { FC } from "react";
+import type { FC, MouseEvent } from "react";
 import type { BucketItem } from "@/types/bucket.ts";
 import { FileGridCard } from "@/components/bucket-view/components/FileGridCard";
 import { useOpenBucketItem } from "@/components/bucket-view/hooks/useOpenBucketItem";
 
 interface IBucketGridViewProps {
   items: Array<BucketItem>;
-  selected: BucketItem | null;
-  setSelected: (item: BucketItem) => void;
   enabled: boolean;
   selectedIds: Array<string>;
+  onItemClick: (item: BucketItem, event: MouseEvent<HTMLElement>) => void;
 }
 
 export const BucketGridView: FC<IBucketGridViewProps> = ({
   items,
-  selected,
-  setSelected,
   enabled,
   selectedIds,
+  onItemClick,
 }: IBucketGridViewProps) => {
   const { t } = useTranslation();
   const openItem = useOpenBucketItem();
@@ -46,8 +44,8 @@ export const BucketGridView: FC<IBucketGridViewProps> = ({
         <FileGridCard
           key={item.id}
           file={item}
-          selected={selected}
-          setSelected={setSelected}
+          isSelected={selectedIds.includes(item.id)}
+          onClick={onItemClick}
           onDoubleClick={openItem}
           enabled={enabled}
           selectedIds={selectedIds}
