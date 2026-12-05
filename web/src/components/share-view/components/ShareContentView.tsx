@@ -20,6 +20,7 @@ import { isFile, isFolder } from "@/components/bucket-view/helpers/utils.ts";
 import { ShareHeader } from "@/components/share-view/components/ShareHeader.tsx";
 import { ShareContentArea } from "@/components/share-view/components/ShareContentArea.tsx";
 import { ShareUploadZone } from "@/components/share-view/components/ShareUploadZone.tsx";
+import { getVisibleShareItems } from "@/components/share-view/helpers/items.ts";
 import { Button } from "@/components/ui/button.tsx";
 import { FilePreviewDialog } from "@/components/file-actions/components/FilePreviewDialog.tsx";
 import {
@@ -134,19 +135,10 @@ export const ShareContentView: FC<IShareContentViewProps> = ({
     }
   };
 
-  const items = useMemo((): Array<BucketItem> => {
-    const folderItems = content.folders.filter(
-      (folder) =>
-        (!currentFolderId && !folder.folder_id) ||
-        folder.folder_id === currentFolderId,
-    );
-    const fileItems = content.files.filter(
-      (file) =>
-        (!currentFolderId && !file.folder_id) ||
-        file.folder_id === currentFolderId,
-    );
-    return [...folderItems, ...fileItems];
-  }, [content, currentFolderId]);
+  const items = useMemo(
+    (): Array<BucketItem> => getVisibleShareItems(content, currentFolderId),
+    [content, currentFolderId],
+  );
 
   const previewFiles = items.filter(isFile);
   const previewIndex = previewItem
