@@ -6,7 +6,9 @@ import (
 	"fmt"
 	"net/http"
 	"testing"
+	"time"
 
+	"github.com/google/uuid"
 	"github.com/safebucket/safebucket/internal/models"
 	"github.com/safebucket/safebucket/internal/tests/integration/bootstrap"
 	"github.com/stretchr/testify/require"
@@ -193,6 +195,44 @@ func TestBucketMember_Invariants(t *testing.T) {
 						require.Equal(t, models.GroupOwner, m.Group)
 					}
 				}
+			})
+
+			t.Run("shared email selects the oldest non-guest account", func(t *testing.T) {
+				cfg := bootstrap.LoadScenario(t, scenario)
+				cfg = bootstrap.WithLocalSharing(cfg, true)
+				app := bootstrap.BootTestApp(t, cfg)
+				ownerA := app.CreateUser(t, "ownera@example.com")
+				ownerAToken := app.LoginAs(t, ownerA.Email)
+				bucketA := app.CreateBucket(t, ownerAToken, "bucketA")
+
+				now := time.Now().UTC()
+				createUser := func(email, provider string, role models.Role, age time.Duration) models.User {
+					user := models.User{
+						Email:        email,
+						ProviderType: models.OIDCProviderType,
+						ProviderKey:  provider,
+						Role:         role,
+						CreatedAt:    now.Add(-age),
+					}
+					require.NoError(t, app.DB().Create(&user).Error)
+					return user
+				}
+				createUser("mixed@example.com", "guest", models.RoleGuest, 3*time.Hour)
+				createUser("mixed@example.com", "newer", models.RoleUser, time.Hour)
+				expectedUser := createUser("mixed@example.com", "older", models.RoleUser, 2*time.Hour)
+				createUser("guests@example.com", "newer", models.RoleGuest, time.Hour)
+				expectedGuest := createUser("guests@example.com", "older", models.RoleGuest, 2*time.Hour)
+
+				app.AddMembers(t, ownerAToken, bucketA.ID.String(), []models.BucketMemberBody{
+					{Email: "mixed@example.com", Group: models.GroupViewer},
+					{Email: "guests@example.com", Group: models.GroupViewer},
+				})
+
+				var ids []uuid.UUID
+				for _, m := range app.GetMembers(t, ownerAToken, bucketA.ID.String()) {
+					ids = append(ids, m.UserID)
+				}
+				require.ElementsMatch(t, []uuid.UUID{ownerA.ID, expectedUser.ID, expectedGuest.ID}, ids)
 			})
 		})
 	}

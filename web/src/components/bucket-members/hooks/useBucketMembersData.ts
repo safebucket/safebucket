@@ -87,9 +87,12 @@ export const useBucketMembersData = (bucket: IBucket) => {
   };
 
   const addMember = () => {
-    if (!newMemberEmail.trim() || !EMAIL_REGEX.test(newMemberEmail)) return;
+    const email = newMemberEmail.trim().toLowerCase();
+    if (!EMAIL_REGEX.test(email)) return;
 
-    const existingMember = membersState.find((m) => m.email === newMemberEmail);
+    const existingMember = membersState.find(
+      (m) => m.email.toLowerCase() === email,
+    );
     if (existingMember) {
       errorToast(t("toast.user_already_member"));
       return;
@@ -99,7 +102,7 @@ export const useBucketMembersData = (bucket: IBucket) => {
       [
         ...membersState,
         {
-          email: newMemberEmail.trim(),
+          email,
           group: newMemberGroup,
           status: "invited" as const,
           isNew: true,
