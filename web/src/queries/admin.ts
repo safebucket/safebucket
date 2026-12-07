@@ -27,7 +27,7 @@ export interface AdminActivityFilters {
 export const usersQueryOptions = () =>
   queryOptions({
     queryKey: ["admin", "users"],
-    queryFn: () => api.get<{ data: Array<IAdminUser> }>("/users"),
+    queryFn: () => api.get<{ data: Array<IAdminUser> }>("/admin/users"),
     select: (data) => data.data,
     staleTime: 5 * 60 * 1000,
   });
@@ -36,7 +36,8 @@ export const useCreateUserMutation = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (data: CreateUserPayload) => api.post<IUser>("/users", data),
+    mutationFn: (data: CreateUserPayload) =>
+      api.post<IUser>("/admin/users", data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["admin", "users"] });
       toast.success("User created successfully");
@@ -48,7 +49,7 @@ export const useDeleteUserMutation = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (userId: string) => api.delete(`/users/${userId}`),
+    mutationFn: (userId: string) => api.delete(`/admin/users/${userId}`),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["admin", "users"] });
       toast.success("User deleted successfully");

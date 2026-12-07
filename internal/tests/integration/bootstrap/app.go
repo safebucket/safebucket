@@ -507,7 +507,7 @@ func (a *TestApp) adminToken(t *testing.T) string {
 func (a *TestApp) CreateUser(t *testing.T, email string) models.User {
 	t.Helper()
 	var user models.User
-	status := a.Do(t, http.MethodPost, "/api/v1/users", a.adminToken(t),
+	status := a.Do(t, http.MethodPost, "/api/v1/admin/users", a.adminToken(t),
 		models.UserCreateBody{FirstName: "Test", LastName: "User", Email: email, Password: TestPassword},
 		&user)
 	require.Equal(t, http.StatusCreated, status, "create user %s", email)
