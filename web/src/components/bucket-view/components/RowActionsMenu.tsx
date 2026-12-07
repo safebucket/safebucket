@@ -7,15 +7,17 @@ import { Button } from "@/components/ui/button";
 
 interface IRowActionsMenuProps {
   item: BucketItem;
+  onMove?: (itemId: string) => void;
 }
 
 export const RowActionsMenu: FC<IRowActionsMenuProps> = ({
   item,
+  onMove,
 }: IRowActionsMenuProps) => {
   const { t } = useTranslation();
 
   return (
-    <FileActions file={item} type="dropdown">
+    <FileActions file={item} type="dropdown" onMove={onMove}>
       <Button
         variant="ghost"
         size="icon"

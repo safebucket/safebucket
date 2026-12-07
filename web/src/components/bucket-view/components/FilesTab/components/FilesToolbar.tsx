@@ -1,5 +1,6 @@
 import {
   Download,
+  FolderInput,
   FolderPlus,
   LayoutGrid,
   List,
@@ -29,6 +30,7 @@ interface IFilesToolbarProps {
   onNewFolder: () => void;
   onBulkDownload: () => void;
   onBulkTrash: () => void;
+  onBulkMove: () => void;
 }
 
 export const FilesToolbar: FC<IFilesToolbarProps> = ({
@@ -44,6 +46,7 @@ export const FilesToolbar: FC<IFilesToolbarProps> = ({
   onNewFolder,
   onBulkDownload,
   onBulkTrash,
+  onBulkMove,
 }) => {
   const { t } = useTranslation();
 
@@ -85,6 +88,14 @@ export const FilesToolbar: FC<IFilesToolbarProps> = ({
           onClick={onBulkDownload}
           disabled={!hasSelection || isRunning || fileCount === 0}
         />
+        {isContributor ? (
+          <GridActionIcon
+            icon={<FolderInput className="h-4 w-4" />}
+            label={t("bucket.view.actions.bulk_move")}
+            onClick={onBulkMove}
+            disabled={!hasSelection || isRunning}
+          />
+        ) : null}
         {isContributor ? (
           <GridActionIcon
             icon={<Trash2 className="h-4 w-4" />}
