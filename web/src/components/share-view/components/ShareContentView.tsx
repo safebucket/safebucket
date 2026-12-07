@@ -135,6 +135,8 @@ export const ShareContentView: FC<IShareContentViewProps> = ({
   };
 
   const items = useMemo((): Array<BucketItem> => {
+    if (content.type === "files") return content.files;
+
     const folderItems = content.folders.filter(
       (folder) =>
         (!currentFolderId && !folder.folder_id) ||
