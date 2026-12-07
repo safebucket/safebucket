@@ -8,6 +8,7 @@ export interface IAdminAppSettings {
   max_upload_size: number;
   trash_retention_days: number;
   allow_redirect_download: boolean;
+  allow_user_search: boolean;
   tls_enabled: boolean;
 }
 

@@ -468,6 +468,8 @@ func BuildAPIRouter(
 			AuthConfig:         authConfig,
 			Notifier:           notify,
 			RefreshTokenExpiry: configuration.RefreshTokenExpiry,
+			Providers:          providers,
+			AllowUserSearch:    config.App.AllowUserSearch,
 		}
 
 		apiRouter.Mount("/v1/users", userService.Routes())
@@ -542,6 +544,7 @@ func StartHTTPServer(
 			configuration.RequiresUploadConfirmation(config.Storage.Type, config.Events.Type),
 			config.App.TrashRetentionDays,
 			config.App.AllowCustomShareIDs,
+			config.App.AllowUserSearch,
 		)
 		if err != nil {
 			zap.L().Fatal("failed to initialize static file service", zap.Error(err))
