@@ -43,5 +43,6 @@ export function useBucketItemDnd({
     setNodeRef,
     isDragging: draggable.isDragging,
     isOver: droppable.isOver,
+    dragCount: dragIds?.length ?? 0,
   };
 }

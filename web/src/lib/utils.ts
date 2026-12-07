@@ -15,6 +15,13 @@ export function formatDate(timestamp: string | undefined | null) {
   return format(parsedDate, "dd MMMM yyyy HH:mm");
 }
 
+export function formatShortDate(timestamp: string | undefined | null) {
+  if (!timestamp) {
+    return "-";
+  }
+  return format(parseISO(timestamp), "d MMM yyyy");
+}
+
 export function formatFileSize(size: number) {
   if (size === 0) return "0 Bytes";
 
