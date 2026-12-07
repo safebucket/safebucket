@@ -47,11 +47,6 @@ export const FilesTab: FC<IFilesTabProps> = ({
 
   const clearRowSelection = useCallback(() => setRowSelection({}), []);
 
-  const { containerRef, onItemClick, onItemCheck } = useItemSelection({
-    items,
-    setRowSelection,
-  });
-
   useEffect(() => {
     setRowSelection({});
   }, [folderId]);
@@ -89,6 +84,14 @@ export const FilesTab: FC<IFilesTabProps> = ({
         .map(([id]) => id),
     [rowSelection],
   );
+
+  const { containerRef, onItemClick, onItemCheck } = useItemSelection({
+    items,
+    rowSelection,
+    setRowSelection,
+    onDelete:
+      isContributor && hasSelection ? bulkTrashDialog.trigger : undefined,
+  });
 
   const requestMove = useCallback(
     (itemId: string) => setMoveIds(resolveDragIds(selectedIds, itemId)),

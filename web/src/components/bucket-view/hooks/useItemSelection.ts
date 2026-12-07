@@ -13,7 +13,9 @@ import { useOpenBucketItem } from "@/components/bucket-view/hooks/useOpenBucketI
 
 interface IUseItemSelectionOptions {
   items: Array<BucketItem>;
+  rowSelection: RowSelectionState;
   setRowSelection: Dispatch<SetStateAction<RowSelectionState>>;
+  onDelete?: () => void;
 }
 
 interface ISelectOptions {
@@ -27,7 +29,9 @@ const isModifierPressed = (event: KeyboardEvent | MouseEvent) =>
 
 export const useItemSelection = ({
   items,
+  rowSelection,
   setRowSelection,
+  onDelete,
 }: IUseItemSelectionOptions) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const anchorRef = useRef<string | null>(null);
@@ -55,7 +59,8 @@ export const useItemSelection = ({
     id: string,
     { range, toggle, anchorFallback = id }: ISelectOptions,
   ) => {
-    if (range) {
+    const hasSelection = Object.values(rowSelection).some(Boolean);
+    if (range && hasSelection) {
       const orderedIds = getOrderedIds();
       const anchor = anchorRef.current;
       const from =
@@ -124,6 +129,13 @@ export const useItemSelection = ({
     if (event.key === "Enter") {
       const item = findItem(currentId);
       if (item) openItem(item);
+      return;
+    }
+
+    if (event.key === "Delete" || event.key === "Backspace") {
+      if (!onDelete) return;
+      event.preventDefault();
+      onDelete();
       return;
     }
 
