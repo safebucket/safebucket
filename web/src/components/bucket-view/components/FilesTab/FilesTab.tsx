@@ -87,7 +87,7 @@ export const FilesTab: FC<IFilesTabProps> = ({
 
   const { containerRef, onItemClick, onItemCheck } = useItemSelection({
     items,
-    rowSelection,
+    hasSelection,
     setRowSelection,
     onDelete:
       isContributor && hasSelection ? bulkTrashDialog.trigger : undefined,

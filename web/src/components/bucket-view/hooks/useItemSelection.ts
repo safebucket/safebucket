@@ -13,7 +13,7 @@ import { useOpenBucketItem } from "@/components/bucket-view/hooks/useOpenBucketI
 
 interface IUseItemSelectionOptions {
   items: Array<BucketItem>;
-  rowSelection: RowSelectionState;
+  hasSelection: boolean;
   setRowSelection: Dispatch<SetStateAction<RowSelectionState>>;
   onDelete?: () => void;
 }
@@ -21,7 +21,6 @@ interface IUseItemSelectionOptions {
 interface ISelectOptions {
   range: boolean;
   toggle: boolean;
-  anchorFallback?: string;
 }
 
 const isModifierPressed = (event: KeyboardEvent | MouseEvent) =>
@@ -29,7 +28,7 @@ const isModifierPressed = (event: KeyboardEvent | MouseEvent) =>
 
 export const useItemSelection = ({
   items,
-  rowSelection,
+  hasSelection,
   setRowSelection,
   onDelete,
 }: IUseItemSelectionOptions) => {
@@ -55,18 +54,11 @@ export const useItemSelection = ({
   const getOrderedIds = () =>
     getItemElements().map((element) => element.dataset.itemId ?? "");
 
-  const selectItem = (
-    id: string,
-    { range, toggle, anchorFallback = id }: ISelectOptions,
-  ) => {
-    const hasSelection = Object.values(rowSelection).some(Boolean);
+  const selectItem = (id: string, { range, toggle }: ISelectOptions) => {
     if (range && hasSelection) {
       const orderedIds = getOrderedIds();
       const anchor = anchorRef.current;
-      const from =
-        anchor !== null && orderedIds.includes(anchor)
-          ? anchor
-          : anchorFallback;
+      const from = anchor !== null && orderedIds.includes(anchor) ? anchor : id;
       anchorRef.current = from;
       const ids = keepSelectable(rangeBetween(orderedIds, from, id));
       setRowSelection((prev) =>
@@ -157,11 +149,7 @@ export const useItemSelection = ({
     if (!next || !nextId || targetIndex === index) return;
 
     next.focus();
-    selectItem(nextId, {
-      range: event.shiftKey,
-      toggle: false,
-      anchorFallback: currentId,
-    });
+    selectItem(nextId, { range: event.shiftKey, toggle: false });
   });
 
   useEffect(() => {
