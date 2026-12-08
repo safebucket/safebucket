@@ -53,7 +53,7 @@ export const AppSidebar: FC = () => {
         <SidebarMenu>
           <SidebarMenuItem>
             <Link to="/" className="cursor-pointer">
-              <Logo className="h-12 w-auto px-2 py-2" />
+              <Logo className="h-12 w-auto px-3 py-2" />
             </Link>
             <Separator className="mt-2" />
           </SidebarMenuItem>
