@@ -31,6 +31,7 @@ export const BucketItemRow: FC<IBucketItemRowProps> = ({
       {...props}
       {...attributes}
       ref={setNodeRef}
+      data-item-id={row.id}
       onPointerDown={(event) => {
         if (!event.currentTarget.contains(event.target as Node)) return;
         onPointerDown?.(event);
@@ -38,6 +39,7 @@ export const BucketItemRow: FC<IBucketItemRowProps> = ({
       }}
       style={isDragging ? { ...style, opacity: 0.4 } : style}
       className={cn(
+        "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
         className,
         isOver && "bg-primary/10 outline-primary outline-2 -outline-offset-2",
       )}

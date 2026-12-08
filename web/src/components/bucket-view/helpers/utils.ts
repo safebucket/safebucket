@@ -2,6 +2,7 @@ import type { Modifier } from "@dnd-kit/core";
 import type { IFile } from "@/types/file.ts";
 import type { IFolder } from "@/types/folder.ts";
 import type { BucketItem } from "@/types/bucket.ts";
+import { FileStatus } from "@/types/file.ts";
 
 export const isFolder = (item: BucketItem): item is IFolder => {
   return !("extension" in item);
@@ -10,6 +11,9 @@ export const isFolder = (item: BucketItem): item is IFolder => {
 export const isFile = (item: BucketItem): item is IFile => {
   return "extension" in item;
 };
+
+export const isSelectable = (item: BucketItem): boolean =>
+  isFolder(item) || item.status === FileStatus.uploaded;
 
 export const itemsToShow = (
   files: Array<IFile>,

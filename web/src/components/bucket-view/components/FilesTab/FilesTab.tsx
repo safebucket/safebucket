@@ -8,6 +8,7 @@ import { FolderPathBar } from "@/components/bucket-view/components/FolderPathBar
 import { useBulkDownload } from "@/components/bucket-view/hooks/useBulkDownload";
 import { useBulkTrash } from "@/components/bucket-view/hooks/useBulkTrash";
 import { useFilesLayout } from "@/components/bucket-view/hooks/useFilesLayout";
+import { useItemSelection } from "@/components/bucket-view/hooks/useItemSelection";
 import { FilesTable } from "@/components/bucket-view/components/FilesTable";
 import { FilesDndProvider } from "@/components/bucket-view/components/FilesDndProvider/FilesDndProvider";
 import { FilesToolbar } from "@/components/bucket-view/components/FilesTab/components/FilesToolbar";
@@ -41,14 +42,12 @@ export const FilesTab: FC<IFilesTabProps> = ({
   const bulkTrashDialog = useDialog();
   const [query, setQuery] = useState("");
   const { layout, setLayout } = useFilesLayout();
-  const [selected, setSelected] = useState<BucketItem | null>(null);
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
   const [moveIds, setMoveIds] = useState<Array<string> | null>(null);
 
   const clearRowSelection = useCallback(() => setRowSelection({}), []);
 
   useEffect(() => {
-    setSelected(null);
     setRowSelection({});
   }, [folderId]);
 
@@ -86,6 +85,14 @@ export const FilesTab: FC<IFilesTabProps> = ({
     [rowSelection],
   );
 
+  const { containerRef, onItemClick, onItemCheck } = useItemSelection({
+    items,
+    hasSelection,
+    setRowSelection,
+    onDelete:
+      isContributor && hasSelection ? bulkTrashDialog.trigger : undefined,
+  });
+
   const requestMove = useCallback(
     (itemId: string) => setMoveIds(resolveDragIds(selectedIds, itemId)),
     [selectedIds],
@@ -122,27 +129,28 @@ export const FilesTab: FC<IFilesTabProps> = ({
           onBulkMove={() => setMoveIds(selectedIds)}
         />
 
-        {layout === "list" ? (
-          <FilesTable
-            items={filtered}
-            selected={selected}
-            setSelected={setSelected}
-            rowSelection={rowSelection}
-            setRowSelection={setRowSelection}
-            enabled={isContributor}
-            selectedIds={selectedIds}
-            onMove={isContributor ? requestMove : undefined}
-          />
-        ) : (
-          <BucketGridView
-            items={filtered}
-            selected={selected}
-            setSelected={setSelected}
-            enabled={isContributor}
-            selectedIds={selectedIds}
-            onMove={isContributor ? requestMove : undefined}
-          />
-        )}
+        <div ref={containerRef}>
+          {layout === "list" ? (
+            <FilesTable
+              items={filtered}
+              rowSelection={rowSelection}
+              setRowSelection={setRowSelection}
+              enabled={isContributor}
+              selectedIds={selectedIds}
+              onItemClick={onItemClick}
+              onItemCheck={onItemCheck}
+              onMove={isContributor ? requestMove : undefined}
+            />
+          ) : (
+            <BucketGridView
+              items={filtered}
+              enabled={isContributor}
+              selectedIds={selectedIds}
+              onItemClick={onItemClick}
+              onMove={isContributor ? requestMove : undefined}
+            />
+          )}
+        </div>
 
         <FormDialog
           {...newFolderDialog.props}
