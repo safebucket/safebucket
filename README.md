@@ -8,14 +8,6 @@
 </p>
 
 <div align="center">
-  <h2>
-    An open source file sharing platform with pluggable infrastructure where files bypass the server
-  </h2>
-</div>
-
-<br />
-
-<div align="center">
 
 [![GitHub Release][release-img]][release]
 [![Backend Quality][backend-img]][backend]

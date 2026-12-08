@@ -73,7 +73,7 @@ export const UploadPanel: FC = () => {
   };
 
   return (
-    <div className="fixed inset-x-4 bottom-8 z-50 mx-auto max-w-96 overflow-hidden rounded-xl border bg-card text-card-foreground shadow-lg md:inset-x-auto md:right-8 md:mx-0 md:w-96 md:max-w-lg">
+    <div className="fixed inset-x-4 bottom-8 z-50 mx-auto max-w-96 overflow-hidden rounded-xl border bg-card text-card-foreground shadow-xl md:inset-x-auto md:right-12 md:bottom-12 md:mx-0 md:w-96 md:max-w-lg">
       <div className="flex items-center gap-3 px-4 py-3">
         <div
           className={cn(
