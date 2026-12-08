@@ -41,7 +41,7 @@ function ActivityPage() {
           <ActivityDateRangePicker value={dateRange} onChange={setDateRange} />
         </div>
 
-        <div className="min-h-0 flex-1 overflow-y-auto">
+        <div className="-mx-3 -mt-3 min-h-0 flex-1 overflow-y-auto px-3 pt-3">
           <Card className="mb-6 py-2">
             <CardContent className="pb-0 px-2">
               {isLoading ? (
