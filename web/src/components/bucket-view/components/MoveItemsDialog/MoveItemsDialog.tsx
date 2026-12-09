@@ -1,6 +1,6 @@
 import { Fragment, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { FolderPlus, Loader2 } from "lucide-react";
+import { ArrowLeft, FolderPlus, Loader2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { FC } from "react";
 import type { BucketItem } from "@/types/bucket.ts";
@@ -67,6 +67,7 @@ export const MoveItemsDialog: FC<IMoveItemsDialogProps> = ({
   );
 
   const trail = getFolderPathTrail(folders, folderId);
+  const parentFolderId = trail.at(-2)?.id;
 
   const canMove =
     items.length > 0 && folderId !== initialFolderId && !moveMutation.isPending;
@@ -81,47 +82,64 @@ export const MoveItemsDialog: FC<IMoveItemsDialogProps> = ({
           <DialogDescription>{t("move_dialog.description")}</DialogDescription>
         </DialogHeader>
 
-        <Breadcrumb>
-          <BreadcrumbList>
-            <BreadcrumbItem>
-              {trail.length === 0 ? (
-                <BreadcrumbPage>{bucket?.name}</BreadcrumbPage>
-              ) : (
-                <button
-                  type="button"
-                  className="hover:text-foreground cursor-pointer"
-                  onClick={() => setFolderId(undefined)}
-                >
-                  {bucket?.name}
-                </button>
-              )}
-            </BreadcrumbItem>
-            {trail.map((folder, index) => (
-              <Fragment key={folder.id}>
-                <BreadcrumbSeparator />
-                <BreadcrumbItem>
-                  {index === trail.length - 1 ? (
-                    <BreadcrumbPage>{folder.name}</BreadcrumbPage>
-                  ) : (
-                    <button
-                      type="button"
-                      className="hover:text-foreground cursor-pointer"
-                      onClick={() => setFolderId(folder.id)}
-                    >
-                      {folder.name}
-                    </button>
-                  )}
-                </BreadcrumbItem>
-              </Fragment>
-            ))}
-          </BreadcrumbList>
-        </Breadcrumb>
-
-        <MoveFolderList
-          folders={subfolders}
-          disabledIds={movingIds}
-          onOpen={setFolderId}
-        />
+        <div className="flex items-center gap-1">
+          <Button
+            variant="ghost"
+            size="icon"
+            className="h-7 w-7 shrink-0"
+            aria-label={t("bucket.view.go_back")}
+            disabled={!folderId}
+            onClick={() => setFolderId(parentFolderId)}
+          >
+            <ArrowLeft className="h-4 w-4" />
+          </Button>
+          <Breadcrumb className="min-w-0 flex-1">
+            <BreadcrumbList>
+              <BreadcrumbItem>
+                {trail.length === 0 ? (
+                  <BreadcrumbPage>{bucket?.name}</BreadcrumbPage>
+                ) : (
+                  <button
+                    type="button"
+                    className="hover:text-foreground cursor-pointer"
+                    onClick={() => setFolderId(undefined)}
+                  >
+                    {bucket?.name}
+                  </button>
+                )}
+              </BreadcrumbItem>
+              {trail.map((folder, index) => (
+                <Fragment key={folder.id}>
+                  <BreadcrumbSeparator />
+                  <BreadcrumbItem>
+                    {index === trail.length - 1 ? (
+                      <BreadcrumbPage>{folder.name}</BreadcrumbPage>
+                    ) : (
+                      <button
+                        type="button"
+                        className="hover:text-foreground cursor-pointer"
+                        onClick={() => setFolderId(folder.id)}
+                      >
+                        {folder.name}
+                      </button>
+                    )}
+                  </BreadcrumbItem>
+                </Fragment>
+              ))}
+            </BreadcrumbList>
+          </Breadcrumb>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="h-7 w-7 shrink-0"
+            aria-label={t("file_actions.new_folder")}
+            title={t("file_actions.new_folder")}
+            onClick={() => setIsCreating(true)}
+            disabled={isCreating}
+          >
+            <FolderPlus className="h-4 w-4" />
+          </Button>
+        </div>
 
         {isCreating && (
           <MoveNewFolderForm
@@ -135,31 +153,27 @@ export const MoveItemsDialog: FC<IMoveItemsDialogProps> = ({
           />
         )}
 
-        <DialogFooter className="gap-2 sm:justify-between">
-          <Button
-            variant="ghost"
-            onClick={() => setIsCreating(true)}
-            disabled={isCreating}
-          >
-            <FolderPlus className="h-4 w-4" />
-            {t("file_actions.new_folder")}
+        <MoveFolderList
+          folders={subfolders}
+          disabledIds={movingIds}
+          onOpen={setFolderId}
+        />
+
+        <DialogFooter>
+          <Button variant="outline" onClick={() => onOpenChange(false)}>
+            {t("common.cancel")}
           </Button>
-          <div className="flex gap-2">
-            <Button variant="outline" onClick={() => onOpenChange(false)}>
-              {t("common.cancel")}
-            </Button>
-            <Button
-              disabled={!canMove}
-              onClick={() =>
-                moveMutation.mutate({ items, targetFolderId: folderId })
-              }
-            >
-              {moveMutation.isPending && (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              )}
-              {t("move_dialog.confirm")}
-            </Button>
-          </div>
+          <Button
+            disabled={!canMove}
+            onClick={() =>
+              moveMutation.mutate({ items, targetFolderId: folderId })
+            }
+          >
+            {moveMutation.isPending && (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            )}
+            {t("move_dialog.confirm")}
+          </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

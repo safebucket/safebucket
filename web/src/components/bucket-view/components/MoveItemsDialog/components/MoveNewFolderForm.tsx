@@ -48,6 +48,7 @@ export const MoveNewFolderForm: FC<IMoveNewFolderFormProps> = ({
         placeholder={t("move_dialog.new_folder_placeholder")}
         className="h-8"
         maxLength={255}
+        autoFocus
       />
       <Button
         type="button"
