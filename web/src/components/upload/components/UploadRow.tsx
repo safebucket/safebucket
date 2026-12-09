@@ -1,14 +1,18 @@
-import { Check, X } from "lucide-react";
+import { Ban, Check, CircleAlert, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { FC } from "react";
 
 import type { IUpload } from "@/components/upload/helpers/types";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { FileIconView } from "@/components/bucket-view/components/FileIconView";
 import { getFileExtension } from "@/components/upload/helpers/file-processing";
 import { resolveErrorMessage } from "@/lib/toast";
-import { formatFileSize } from "@/lib/utils";
 
 interface IUploadRowProps {
   upload: IUpload;
@@ -22,7 +26,7 @@ export const UploadRow: FC<IUploadRowProps> = ({
   onCancel,
 }) => {
   const { t } = useTranslation();
-  const { id, status, name, progress, size, error } = upload;
+  const { id, status, name, progress, error } = upload;
 
   const isActive = status === "uploading" || status === "queued";
   const showProgress =
@@ -45,6 +49,27 @@ export const UploadRow: FC<IUploadRowProps> = ({
 
         {status === "success" && (
           <Check className="text-success size-5 shrink-0" />
+        )}
+
+        {status === "error" && (
+          <Tooltip>
+            <TooltipTrigger
+              className="text-destructive shrink-0"
+              aria-label={t("upload.status.failed")}
+            >
+              <CircleAlert className="size-5" />
+            </TooltipTrigger>
+            <TooltipContent>
+              {error ? resolveErrorMessage(error) : t("upload.status.failed")}
+            </TooltipContent>
+          </Tooltip>
+        )}
+
+        {status === "cancelled" && (
+          <Ban
+            className="text-muted-foreground size-5 shrink-0"
+            aria-label={t("upload.status.cancelled")}
+          />
         )}
 
         {isActive && (
@@ -75,26 +100,6 @@ export const UploadRow: FC<IUploadRowProps> = ({
             status === "success" ? "bg-success" : "bg-primary"
           }
         />
-      )}
-
-      {status === "error" && (
-        <p className="text-destructive mt-1 truncate text-xs">
-          {t("upload.status.failed")}
-          {error ? ` · ${resolveErrorMessage(error)}` : ""}
-        </p>
-      )}
-
-      {status === "cancelled" && (
-        <p className="text-muted-foreground mt-1 truncate text-xs">
-          {t("upload.status.cancelled")}
-        </p>
-      )}
-
-      {isComplete && status === "success" && (
-        <p className="text-muted-foreground mt-1 truncate text-xs">
-          {size != null ? `${formatFileSize(size)} · ` : ""}
-          {t("upload.status.uploaded")}
-        </p>
       )}
     </div>
   );
