@@ -1,21 +1,32 @@
 import { useTranslation } from "react-i18next";
-import { CheckCircle, LoaderCircle, Trash2 } from "lucide-react";
 import type { FC, MouseEvent } from "react";
 
 import type { BucketItem } from "@/types/bucket.ts";
+import type { IFile } from "@/types/file.ts";
 import { FileStatus } from "@/types/file.ts";
-import { isFolder } from "@/components/bucket-view/helpers/utils";
+import { isSelectable } from "@/components/bucket-view/helpers/utils";
+import { getFileKindStyle } from "@/components/bucket-view/helpers/file-kind";
 import { useBucketItemDnd } from "@/components/bucket-view/components/FilesDndProvider/hooks/useBucketItemDnd";
-import { cn, formatDate, formatFileSize } from "@/lib/utils";
+import { cn, formatDate, formatFileSize, formatShortDate } from "@/lib/utils";
 import { FileActions } from "@/components/file-actions/FileActions";
 import { FileIconView } from "@/components/bucket-view/components/FileIconView";
-import { Card } from "@/components/ui/card";
+import { RowActionsMenu } from "@/components/bucket-view/components/RowActionsMenu";
 import { Badge } from "@/components/ui/badge";
+import { Checkbox } from "@/components/ui/checkbox";
+import {
+  Item,
+  ItemActions,
+  ItemContent,
+  ItemDescription,
+  ItemHeader,
+  ItemTitle,
+} from "@/components/ui/item";
 
 interface IFileGridCardProps {
-  file: BucketItem;
+  file: IFile;
   isSelected: boolean;
   onClick: (item: BucketItem, event: MouseEvent<HTMLElement>) => void;
+  onCheck: (item: BucketItem, event: MouseEvent) => void;
   onDoubleClick: (item: BucketItem) => void;
   enabled: boolean;
   selectedIds: Array<string>;
@@ -26,138 +37,95 @@ export const FileGridCard: FC<IFileGridCardProps> = ({
   file,
   isSelected,
   onClick,
+  onCheck,
   onDoubleClick,
   enabled,
   selectedIds,
   onMove,
 }: IFileGridCardProps) => {
   const { t } = useTranslation();
-  const itemIsFolder = isFolder(file);
+  const kind = getFileKindStyle(file.extension);
+  const isUploading = file.status === FileStatus.uploading;
+  const isDeleting = file.status === FileStatus.deleting;
 
-  const { attributes, listeners, setNodeRef, isDragging, isOver } =
-    useBucketItemDnd({
-      item: file,
-      enabled,
-      selectedIds,
-    });
+  const { attributes, listeners, setNodeRef, isDragging } = useBucketItemDnd({
+    item: file,
+    enabled,
+    selectedIds,
+  });
 
-  const renderStatusBadge = () => {
-    const status = file.status;
-
-    switch (status) {
-      case FileStatus.uploaded:
-        return (
-          <Badge className="gap-1 border-success-subtle bg-success-subtle text-success-subtle-foreground">
-            <CheckCircle className="h-3 w-3" />
-            {t("bucket.grid_view.uploaded")}
-          </Badge>
-        );
-      case FileStatus.uploading:
-        return (
-          <Badge className="gap-1 border-info-subtle bg-info-subtle text-info-subtle-foreground">
-            <LoaderCircle className="h-3 w-3 animate-spin" />
-            {t("bucket.grid_view.uploading")}
-          </Badge>
-        );
-      case FileStatus.deleting:
-        return (
-          <Badge className="gap-1 bg-destructive/10 text-destructive border-destructive/20">
-            <LoaderCircle className="h-3 w-3 animate-spin" />
-            {t("bucket.grid_view.deleting")}
-          </Badge>
-        );
-      case FileStatus.deleted:
-        return (
-          <Badge className="gap-1 border-warning-subtle bg-warning-subtle text-warning-subtle-foreground">
-            <Trash2 className="h-3 w-3" />
-            {t("bucket.trash_view.trashed")}
-          </Badge>
-        );
-      default:
-        return null;
-    }
+  const renderMeta = () => {
+    if (isUploading) return t("bucket.grid_view.uploading");
+    if (isDeleting) return t("bucket.grid_view.moving_to_trash");
+    return `${formatFileSize(file.size)} · ${formatShortDate(file.created_at)}`;
   };
 
   return (
     <FileActions file={file} type="context" onMove={onMove}>
-      <Card
+      <Item
         ref={setNodeRef}
         data-item-id={file.id}
         {...attributes}
         {...listeners}
+        variant="outline"
+        size="sm"
         style={isDragging ? { opacity: 0.4 } : undefined}
         className={cn(
-          "relative flex cursor-pointer flex-col gap-4 p-5 transition-all hover:shadow-md min-h-[180px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
-          isSelected &&
-            "bg-primary text-primary-foreground ring-2 ring-primary",
-          isOver && "bg-primary/10 ring-primary ring-2",
+          "bg-card hover:bg-muted/50 cursor-pointer",
+          isSelected && "bg-accent/60 hover:bg-accent/70",
+          isDeleting && "opacity-50",
         )}
         onClick={(event) => onClick(file, event)}
         onDoubleClick={() => onDoubleClick(file)}
       >
-        <div className="flex items-start gap-4">
-          <div
+        <ItemHeader
+          className={cn(
+            "relative aspect-[4/3] justify-center rounded-lg",
+            kind.tile,
+            kind.text,
+          )}
+        >
+          <FileIconView
+            className="size-10"
+            isFolder={false}
+            extension={file.extension}
+          />
+          <Checkbox
+            aria-label={t("bucket.bulk_download.select_row")}
+            checked={isSelected}
+            disabled={!isSelectable(file)}
             className={cn(
-              "bg-muted flex aspect-square w-16 flex-shrink-0 items-center justify-center rounded-lg",
-              isSelected && "bg-primary-foreground text-primary",
+              "bg-card absolute top-2 left-2 opacity-0 group-hover/item:opacity-100 focus-visible:opacity-100",
+              selectedIds.length > 0 && "opacity-100",
             )}
-          >
-            <FileIconView
-              className="h-8 w-8"
-              isFolder={itemIsFolder}
-              extension={!itemIsFolder ? file.extension : undefined}
-            />
-          </div>
-
-          <div className="flex-1 min-w-0 flex flex-col gap-2">
-            <h3
-              className={cn(
-                "font-medium text-sm leading-tight line-clamp-2",
-                isSelected && "text-primary-foreground",
-              )}
-              title={file.name}
+            onClick={(event) => {
+              event.preventDefault();
+              event.stopPropagation();
+              onCheck(file, event);
+            }}
+            onDoubleClick={(event) => event.stopPropagation()}
+          />
+          {file.extension ? (
+            <Badge
+              variant="outline"
+              className="bg-card absolute top-2 right-2 uppercase"
             >
-              {file.name}
-            </h3>
-            <div className="flex flex-col gap-1">
-              <p
-                className={cn(
-                  "text-xs",
-                  isSelected
-                    ? "text-primary-foreground/80"
-                    : "text-muted-foreground",
-                )}
-              >
-                {itemIsFolder ? "-" : formatFileSize(file.size)}
-              </p>
-              {renderStatusBadge()}
-            </div>
-          </div>
-        </div>
-
-        <div className="flex items-center justify-between gap-2 pt-2 mt-auto border-t">
-          <Badge
-            variant="secondary"
-            className={cn(
-              "text-xs",
-              isSelected && "bg-primary-foreground/20 text-primary-foreground",
-            )}
-          >
-            {itemIsFolder ? "folder" : file.extension}
-          </Badge>
-          <span
-            className={cn(
-              "text-xs",
-              isSelected
-                ? "text-primary-foreground/70"
-                : "text-muted-foreground",
-            )}
-            title={formatDate(file.created_at)}
-          >
-            {formatDate(file.created_at)}
-          </span>
-        </div>
-      </Card>
+              {file.extension}
+            </Badge>
+          ) : null}
+        </ItemHeader>
+        <ItemContent className="min-w-0">
+          <ItemTitle className="max-w-full" title={file.name}>
+            <span className="truncate">{file.name}</span>
+          </ItemTitle>
+          <ItemDescription title={formatDate(file.created_at)}>
+            {renderMeta()}
+          </ItemDescription>
+        </ItemContent>
+        <ItemActions>
+          <RowActionsMenu item={file} onMove={onMove} />
+        </ItemActions>
+      </Item>
     </FileActions>
   );
 };

@@ -4,7 +4,6 @@ import type { RowSelectionState } from "@tanstack/react-table";
 import type { BucketItem } from "@/types/bucket.ts";
 import {
   arrowTargetIndex,
-  countColumns,
   rangeBetween,
   toSelection,
 } from "@/components/bucket-view/helpers/selection";
@@ -22,6 +21,15 @@ interface ISelectOptions {
   range: boolean;
   toggle: boolean;
 }
+
+const toItemBox = (element: HTMLElement) => {
+  const rect = element.getBoundingClientRect();
+  return {
+    top: Math.round(rect.top),
+    left: rect.left,
+    right: rect.right,
+  };
+};
 
 const isModifierPressed = (event: KeyboardEvent | MouseEvent) =>
   event.metaKey || event.ctrlKey;
@@ -138,8 +146,7 @@ export const useItemSelection = ({
     const targetIndex = arrowTargetIndex(
       event.key,
       index,
-      elements.length,
-      countColumns(elements),
+      elements.map(toItemBox),
     );
     if (targetIndex === null) return;
 

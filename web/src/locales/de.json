@@ -560,12 +560,13 @@
       "empty_folder": "Der Ordner ist leer",
       "empty_description": "Laden Sie Dateien hoch oder erstellen Sie eine Ordnerstruktur, um Ihre Daten zu organisieren.",
       "drag_drop_hint": "Sie können auch Dateien in diesem Bereich ablegen, um sie automatisch hochzuladen.",
-      "type": "Typ",
-      "uploaded_at": "Hochgeladen",
-      "status": "Status",
-      "uploaded": "Hochgeladen",
       "uploading": "Lade hoch...",
-      "deleting": "Lösche..."
+      "folders": "Ordner",
+      "files": "Dateien",
+      "updated": "Geändert am {{date}}",
+      "moving_to_trash": "Wird in den Papierkorb verschoben...",
+      "drop_to_move_one": "Ablegen, um {{count}} Element zu verschieben",
+      "drop_to_move_other": "Ablegen, um {{count}} Elemente zu verschieben"
     },
     "trash_view": {
       "type": "Type",

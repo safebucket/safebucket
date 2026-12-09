@@ -567,12 +567,13 @@
       "empty_folder": "Ce dossier est vide",
       "empty_description": "Téléchargez des fichiers ou créez des dossiers pour commencer à organiser votre contenu.",
       "drag_drop_hint": "Vous pouvez également glisser-déposer des fichiers ici pour les télécharger.",
-      "type": "Type",
-      "uploaded_at": "Téléchargé",
-      "status": "Statut",
-      "uploaded": "Partagé",
       "uploading": "Téléchargement",
-      "deleting": "Suppression"
+      "folders": "Dossiers",
+      "files": "Fichiers",
+      "updated": "Modifié le {{date}}",
+      "moving_to_trash": "Mise à la corbeille...",
+      "drop_to_move_one": "Déposer pour déplacer {{count}} élément",
+      "drop_to_move_other": "Déposer pour déplacer {{count}} éléments"
     },
     "trash_view": {
       "type": "Type",
