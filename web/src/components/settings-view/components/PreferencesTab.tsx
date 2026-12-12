@@ -34,6 +34,7 @@ export function PreferencesTab() {
     { value: "en", label: t("settings.language.english") },
     { value: "fr", label: t("settings.language.french") },
     { value: "de", label: t("settings.language.german") },
+    { value: "ar", label: t("settings.language.arabic") },
   ];
 
   const themeModes = [
