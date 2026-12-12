@@ -762,7 +762,8 @@
       "description": "Wählen Sie Ihre Sprache aus",
       "english": "Englisch",
       "french": "Französisch",
-      "german": "Deutsch"
+      "german": "Deutsch",
+      "arabic": "Arabisch"
     },
     "datetime": {
       "title": "Datum und Uhrzeit",

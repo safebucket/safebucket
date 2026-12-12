@@ -762,7 +762,8 @@
       "description": "Select your preferred language",
       "english": "English",
       "french": "French",
-      "german": "German"
+      "german": "German",
+      "arabic": "Arabic"
     },
     "datetime": {
       "title": "Date & time",
