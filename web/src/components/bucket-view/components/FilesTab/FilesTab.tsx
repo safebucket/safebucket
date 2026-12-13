@@ -9,6 +9,7 @@ import { useBulkDownload } from "@/components/bucket-view/hooks/useBulkDownload"
 import { useBulkTrash } from "@/components/bucket-view/hooks/useBulkTrash";
 import { useFilesLayout } from "@/components/bucket-view/hooks/useFilesLayout";
 import { useItemSelection } from "@/components/bucket-view/hooks/useItemSelection";
+import { useDragToSelect } from "@/components/bucket-view/hooks/useDragToSelect";
 import { FilesTable } from "@/components/bucket-view/components/FilesTable";
 import { FilesDndProvider } from "@/components/bucket-view/components/FilesDndProvider/FilesDndProvider";
 import { FilesToolbar } from "@/components/bucket-view/components/FilesTab/components/FilesToolbar";
@@ -93,6 +94,13 @@ export const FilesTab: FC<IFilesTabProps> = ({
       isContributor && hasSelection ? bulkTrashDialog.trigger : undefined,
   });
 
+  const { boxRef, dragToSelectProps } = useDragToSelect({
+    containerRef,
+    items,
+    rowSelection,
+    setRowSelection,
+  });
+
   const requestMove = useCallback(
     (itemId: string) => setMoveIds(resolveDragIds(selectedIds, itemId)),
     [selectedIds],
@@ -110,7 +118,7 @@ export const FilesTab: FC<IFilesTabProps> = ({
       selectedIds={selectedIds}
       onMoveSuccess={clearRowSelection}
     >
-      <div className="flex flex-col gap-4">
+      <div className="flex min-h-full flex-col gap-4">
         <FolderPathBar bucket={bucket} folderId={folderId} />
 
         <FilesToolbar
@@ -129,7 +137,11 @@ export const FilesTab: FC<IFilesTabProps> = ({
           onBulkMove={() => setMoveIds(selectedIds)}
         />
 
-        <div ref={containerRef}>
+        <div
+          ref={containerRef}
+          className="relative flex-1"
+          {...dragToSelectProps}
+        >
           {layout === "list" ? (
             <FilesTable
               items={filtered}
@@ -151,6 +163,11 @@ export const FilesTab: FC<IFilesTabProps> = ({
               onMove={isContributor ? requestMove : undefined}
             />
           )}
+          <div
+            ref={boxRef}
+            hidden
+            className="border-primary bg-primary/10 ring-primary/10 pointer-events-none absolute z-10 rounded-lg border ring-1 backdrop-blur-[1px]"
+          />
         </div>
 
         <FormDialog
