@@ -118,7 +118,12 @@ export const useDragToSelect = ({
     if (event.button !== 0 || event.pointerType !== "mouse") return;
     const target = event.target as HTMLElement;
     if (!event.currentTarget.contains(target)) return;
-    if (target.closest("[data-item-id], thead, button, a, input, label, textarea, select")) return;
+    if (
+      target.closest(
+        "[data-item-id], thead, button, a, input, label, textarea, select",
+      )
+    )
+      return;
 
     event.preventDefault();
     if (document.activeElement instanceof HTMLElement) {
