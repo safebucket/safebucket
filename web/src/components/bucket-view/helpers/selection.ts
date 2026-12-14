@@ -60,3 +60,47 @@ export const arrowTargetIndex = (
       return verticalTargetIndex(boxes, index, 1);
   }
 };
+
+export interface IBox {
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+}
+
+export const boxBetween = (
+  ax: number,
+  ay: number,
+  bx: number,
+  by: number,
+): IBox => ({
+  left: Math.min(ax, bx),
+  top: Math.min(ay, by),
+  right: Math.max(ax, bx),
+  bottom: Math.max(ay, by),
+});
+
+export const boxesIntersect = (a: IBox, b: IBox): boolean =>
+  a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+
+export const mergeSelection = (
+  base: RowSelectionState,
+  ids: Array<string>,
+  toggle: boolean,
+): RowSelectionState => {
+  if (!toggle) return { ...base, ...toSelection(ids) };
+  const next = { ...base };
+  for (const id of ids) {
+    if (id in next) delete next[id];
+    else next[id] = true;
+  }
+  return next;
+};
+
+export const getScrollParent = (element: HTMLElement): HTMLElement | null => {
+  for (let node = element.parentElement; node; node = node.parentElement) {
+    const { overflowY } = getComputedStyle(node);
+    if (overflowY === "auto" || overflowY === "scroll") return node;
+  }
+  return null;
+};
