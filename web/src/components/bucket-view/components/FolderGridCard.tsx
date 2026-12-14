@@ -7,6 +7,7 @@ import type { IFolder } from "@/types/folder.ts";
 import { useBucketItemDnd } from "@/components/bucket-view/components/FilesDndProvider/hooks/useBucketItemDnd";
 import { cn, formatDate, formatShortDate } from "@/lib/utils";
 import { FileActions } from "@/components/file-actions/FileActions";
+import { ItemLocation } from "@/components/bucket-view/components/ItemLocation";
 import { RowActionsMenu } from "@/components/bucket-view/components/RowActionsMenu";
 import {
   Item,
@@ -25,6 +26,7 @@ interface IFolderGridCardProps {
   enabled: boolean;
   selectedIds: Array<string>;
   onMove?: (itemId: string) => void;
+  showLocation?: boolean;
 }
 
 export const FolderGridCard: FC<IFolderGridCardProps> = ({
@@ -35,6 +37,7 @@ export const FolderGridCard: FC<IFolderGridCardProps> = ({
   enabled,
   selectedIds,
   onMove,
+  showLocation = false,
 }: IFolderGridCardProps) => {
   const { t } = useTranslation();
 
@@ -70,16 +73,23 @@ export const FolderGridCard: FC<IFolderGridCardProps> = ({
           <ItemTitle className="max-w-full" title={folder.name}>
             <span className="truncate">{folder.name}</span>
           </ItemTitle>
-          <ItemDescription
-            className="line-clamp-1 text-xs"
-            title={formatDate(folder.updated_at)}
-          >
-            {isOver
-              ? t("bucket.grid_view.drop_to_move", { count: dragCount })
-              : t("bucket.grid_view.updated", {
-                  date: formatShortDate(folder.updated_at),
-                })}
-          </ItemDescription>
+          {showLocation && !isOver ? (
+            <ItemLocation
+              item={folder}
+              className="text-muted-foreground text-xs"
+            />
+          ) : (
+            <ItemDescription
+              className="line-clamp-1 text-xs"
+              title={formatDate(folder.updated_at)}
+            >
+              {isOver
+                ? t("bucket.grid_view.drop_to_move", { count: dragCount })
+                : t("bucket.grid_view.updated", {
+                    date: formatShortDate(folder.updated_at),
+                  })}
+            </ItemDescription>
+          )}
         </ItemContent>
         <ItemActions>
           <RowActionsMenu item={folder} onMove={onMove} />

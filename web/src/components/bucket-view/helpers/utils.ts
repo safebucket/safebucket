@@ -32,6 +32,18 @@ export const itemsToShow = (
   return [...folderItems, ...fileItems];
 };
 
+export const searchBucketItems = (
+  files: Array<IFile>,
+  folders: Array<IFolder>,
+  query: string,
+): Array<BucketItem> => {
+  const normalizedQuery = query.trim().toLowerCase();
+  const matches = (item: BucketItem) =>
+    item.name.toLowerCase().includes(normalizedQuery);
+
+  return [...folders.filter(matches), ...files.filter(matches)];
+};
+
 export const getFolderPathTrail = (
   folders: Array<IFolder>,
   currentFolderId: string | undefined,

@@ -27,6 +27,9 @@ interface IFilesTabProps {
   bucket: IBucket;
   items: Array<BucketItem>;
   folderId: string | undefined;
+  query: string;
+  isSearching: boolean;
+  onQueryChange: (value: string) => void;
   isContributor: boolean;
 }
 
@@ -34,6 +37,9 @@ export const FilesTab: FC<IFilesTabProps> = ({
   bucket,
   items,
   folderId,
+  query,
+  isSearching,
+  onQueryChange,
   isContributor,
 }: IFilesTabProps) => {
   const { t } = useTranslation();
@@ -41,7 +47,6 @@ export const FilesTab: FC<IFilesTabProps> = ({
   const uploadDialog = useUploadDialog({ bucketId: bucket.id, folderId });
   const newFolderDialog = useDialog();
   const bulkTrashDialog = useDialog();
-  const [query, setQuery] = useState("");
   const { layout, setLayout } = useFilesLayout();
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
   const [moveIds, setMoveIds] = useState<Array<string> | null>(null);
@@ -50,7 +55,7 @@ export const FilesTab: FC<IFilesTabProps> = ({
 
   useEffect(() => {
     setRowSelection({});
-  }, [folderId]);
+  }, [folderId, query]);
 
   const {
     start,
@@ -68,12 +73,6 @@ export const FilesTab: FC<IFilesTabProps> = ({
     rowSelection,
     clearRowSelection,
   });
-
-  const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return items;
-    return items.filter((item) => item.name.toLowerCase().includes(q));
-  }, [items, query]);
 
   const selectedCount = Object.values(rowSelection).filter(Boolean).length;
   const hasSelection = selectedCount > 0;
@@ -123,7 +122,7 @@ export const FilesTab: FC<IFilesTabProps> = ({
 
         <FilesToolbar
           query={query}
-          onQueryChange={setQuery}
+          onQueryChange={onQueryChange}
           layout={layout}
           onLayoutChange={setLayout}
           isContributor={isContributor}
@@ -144,7 +143,8 @@ export const FilesTab: FC<IFilesTabProps> = ({
         >
           {layout === "list" ? (
             <FilesTable
-              items={filtered}
+              items={items}
+              isSearching={isSearching}
               rowSelection={rowSelection}
               setRowSelection={setRowSelection}
               enabled={isContributor}
@@ -155,7 +155,8 @@ export const FilesTab: FC<IFilesTabProps> = ({
             />
           ) : (
             <BucketGridView
-              items={filtered}
+              items={items}
+              isSearching={isSearching}
               enabled={isContributor}
               selectedIds={selectedIds}
               onItemClick={onItemClick}

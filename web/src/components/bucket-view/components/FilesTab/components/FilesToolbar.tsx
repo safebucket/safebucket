@@ -9,6 +9,7 @@ import {
   Search,
   Trash2,
 } from "lucide-react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { FC } from "react";
 import type { FilesLayout } from "@/components/bucket-view/hooks/useFilesLayout";
@@ -49,14 +50,24 @@ export const FilesToolbar: FC<IFilesToolbarProps> = ({
   onBulkMove,
 }) => {
   const { t } = useTranslation();
+  const [value, setValue] = useState(query);
+
+  useEffect(() => {
+    setValue(query);
+  }, [query]);
+
+  const handleChange = (next: string) => {
+    setValue(next);
+    onQueryChange(next);
+  };
 
   return (
     <div className="flex flex-wrap items-center justify-between gap-2.5">
       <div className="relative w-full max-w-xs">
         <Search className="text-muted-foreground absolute top-1/2 left-2.5 h-4 w-4 -translate-y-1/2" />
         <Input
-          value={query}
-          onChange={(e) => onQueryChange(e.target.value)}
+          value={value}
+          onChange={(e) => handleChange(e.target.value)}
           placeholder={t("bucket.view.search_placeholder")}
           className="h-8 pl-8"
         />
