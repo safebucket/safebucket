@@ -560,12 +560,13 @@
       "empty_folder": "This folder is empty",
       "empty_description": "Upload files or create folders to get started organizing your content.",
       "drag_drop_hint": "You can also drag and drop files here to upload them.",
-      "type": "Type",
-      "uploaded_at": "Uploaded",
-      "status": "Status",
-      "uploaded": "Uploaded",
-      "uploading": "Uploading",
-      "deleting": "Deleting"
+      "uploading": "Uploading...",
+      "folders": "Folders",
+      "files": "Files",
+      "updated": "Updated {{date}}",
+      "moving_to_trash": "Moving to trash...",
+      "drop_to_move_one": "Drop to move {{count}} item",
+      "drop_to_move_other": "Drop to move {{count}} items"
     },
     "trash_view": {
       "type": "Type",

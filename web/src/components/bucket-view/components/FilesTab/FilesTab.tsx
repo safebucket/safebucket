@@ -147,6 +147,7 @@ export const FilesTab: FC<IFilesTabProps> = ({
               enabled={isContributor}
               selectedIds={selectedIds}
               onItemClick={onItemClick}
+              onItemCheck={onItemCheck}
               onMove={isContributor ? requestMove : undefined}
             />
           )}

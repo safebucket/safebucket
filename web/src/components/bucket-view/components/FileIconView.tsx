@@ -1,4 +1,5 @@
 import {
+  FileArchive,
   FileAudio,
   FileChartColumn,
   FileChartPie,
@@ -10,7 +11,10 @@ import {
   FileVideo,
   FolderClosed,
 } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 import type { FC } from "react";
+import type { FileKind } from "@/components/bucket-view/helpers/file-kind";
+import { getFileKind } from "@/components/bucket-view/helpers/file-kind";
 
 interface IFileIconViewProps {
   className?: string;
@@ -18,67 +22,25 @@ interface IFileIconViewProps {
   isFolder: boolean;
 }
 
+const KIND_ICONS: Record<FileKind, LucideIcon> = {
+  doc: FileText,
+  pdf: FileText,
+  sheet: FileChartColumn,
+  slides: FileChartPie,
+  image: FileImage,
+  video: FileVideo,
+  audio: FileAudio,
+  archive: FileArchive,
+  code: FileCode,
+  executable: FileTerminal,
+  other: FileIcon,
+};
+
 export const FileIconView: FC<IFileIconViewProps> = ({
   className = "",
   extension,
   isFolder,
 }: IFileIconViewProps) => {
-  if (isFolder) {
-    return <FolderClosed className={className} />;
-  }
-
-  switch (extension?.toLowerCase()) {
-    case "txt":
-    case "md":
-    case "pdf":
-      return <FileText className={className} />;
-
-    case "xls":
-    case "xlsx":
-    case "numbers":
-      return <FileChartColumn className={className} />;
-
-    case "ppt":
-    case "pptx":
-    case "pages":
-      return <FileChartPie className={className} />;
-
-    case "jpg":
-    case "jpeg":
-    case "png":
-    case "gif":
-    case "bmp":
-    case "svg":
-    case "webp":
-      return <FileImage className={className} />;
-
-    case "mp3":
-    case "wav":
-    case "ogg":
-    case "flac":
-    case "aac":
-      return <FileAudio className={className} />;
-
-    case "mp4":
-    case "avi":
-    case "mkv":
-    case "mov":
-    case "webm":
-      return <FileVideo className={className} />;
-
-    case "py":
-    case "ts":
-    case "tsx":
-    case "java":
-      return <FileCode className={className} />;
-
-    case "exe":
-    case "sh":
-    case "bat":
-    case "jar":
-      return <FileTerminal className={className} />;
-
-    default:
-      return <FileIcon className={className} />;
-  }
+  const Icon = isFolder ? FolderClosed : KIND_ICONS[getFileKind(extension)];
+  return <Icon className={className} />;
 };
