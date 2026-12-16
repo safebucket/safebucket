@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import type { FC } from "react";
 import { bucketGroups } from "@/types/bucket.ts";
+import { MemberEmailInput } from "@/components/bucket-view/components/MemberEmailInput";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -10,7 +11,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
   Select,
@@ -25,6 +25,7 @@ interface IAddMemberDialogProps {
   onOpenChange: (open: boolean) => void;
   email: string;
   onEmailChange: (email: string) => void;
+  memberEmails: Array<string>;
   group: string;
   onGroupChange: (group: string) => void;
   canAdd: boolean;
@@ -36,6 +37,7 @@ export const AddMemberDialog: FC<IAddMemberDialogProps> = ({
   onOpenChange,
   email,
   onEmailChange,
+  memberEmails,
   group,
   onGroupChange,
   canAdd,
@@ -50,7 +52,14 @@ export const AddMemberDialog: FC<IAddMemberDialogProps> = ({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
+      <DialogContent
+        onEscapeKeyDown={(e) => {
+          const target = e.target as HTMLElement;
+          if (target.getAttribute("aria-expanded") === "true") {
+            e.preventDefault();
+          }
+        }}
+      >
         <DialogHeader>
           <DialogTitle>{t("bucket.settings.members.add_member")}</DialogTitle>
           <DialogDescription>
@@ -62,12 +71,11 @@ export const AddMemberDialog: FC<IAddMemberDialogProps> = ({
             <Label htmlFor="add-member-email">
               {t("bucket.view.members.email_label")}
             </Label>
-            <Input
+            <MemberEmailInput
               id="add-member-email"
-              type="email"
-              placeholder={t("bucket.settings.members.enter_email")}
               value={email}
-              onChange={(e) => onEmailChange(e.target.value)}
+              onChange={onEmailChange}
+              memberEmails={memberEmails}
             />
           </div>
           <div className="flex flex-col gap-2">

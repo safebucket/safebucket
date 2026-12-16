@@ -108,6 +108,16 @@ type UserUpdateBody struct {
 	NewPassword string `json:"new_password" validate:"omitempty,min=8,max=72"`
 }
 
+type UserSearchQueryParams struct {
+	Search string `json:"search" validate:"required,min=3,max=254"`
+}
+
+type UserSearchResult struct {
+	FirstName string `json:"first_name"`
+	LastName  string `json:"last_name"`
+	Email     string `json:"email"`
+}
+
 type UserStatsResponse struct {
 	TotalFiles   int `json:"total_files"`
 	TotalBuckets int `json:"total_buckets"`

@@ -13,6 +13,7 @@ type RequestOptions = {
   cookie?: string;
   params?: RequestParams;
   retryOnRateLimit?: boolean;
+  signal?: AbortSignal;
 };
 
 export const MAX_RATE_LIMIT_RETRIES = 3;
@@ -50,7 +51,7 @@ export async function fetchApi<T>(
   retry = true,
   rateLimitAttempt = 0,
 ): Promise<T> {
-  const { method = "GET", headers = {}, body, params } = options;
+  const { method = "GET", headers = {}, body, params, signal } = options;
   const apiUrl = getApiUrl();
   const fullUrl = buildUrlWithParams(`${apiUrl}${url}`, params);
 
@@ -63,6 +64,7 @@ export async function fetchApi<T>(
       ...headers,
     },
     body: body ? JSON.stringify(body) : undefined,
+    signal,
   });
 
   if (!response.ok) {

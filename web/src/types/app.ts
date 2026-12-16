@@ -9,4 +9,5 @@ export interface IConfig {
   requiresUploadConfirmation: boolean;
   trashRetentionDays: number;
   allowCustomShareIDs: boolean;
+  allowUserSearch: boolean;
 }

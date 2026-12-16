@@ -4,6 +4,7 @@ import type {
   ISessionListResponse,
   IUser,
 } from "@/components/auth-view/types/session";
+import type { IUserDisplayInfo } from "@/types/user";
 import { api, fetchApi } from "@/lib/api";
 import i18n from "@/lib/i18n";
 import { useSession } from "@/hooks/useAuth";
@@ -28,6 +29,21 @@ export const useCurrentUser = () => {
     queryFn: () => fetchApi<IUser>(`/users/${session?.userId}`),
     enabled: !!session?.userId,
     staleTime: 5 * 60 * 1000,
+  });
+};
+
+export const useUserSearchQuery = (search: string, enabled: boolean) => {
+  return useQuery({
+    queryKey: ["users", "search", search],
+    queryFn: ({ signal }) =>
+      api.get<{ data: Array<IUserDisplayInfo> }>("/users/search", {
+        params: { search },
+        signal,
+        retryOnRateLimit: false,
+      }),
+    select: (page) => page.data,
+    enabled,
+    retry: false,
   });
 };
 
