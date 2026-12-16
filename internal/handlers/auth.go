@@ -13,11 +13,14 @@ import (
 
 	"github.com/go-chi/chi/v5"
 	"go.uber.org/zap"
+	"golang.org/x/oauth2"
 )
 
 type (
-	OpenIDBeginFunc    func(string, string, string) (string, error)
-	OpenIDCallbackFunc func(context.Context, *zap.Logger, string, string, string) (models.OIDCCallbackResult, error)
+	OpenIDBeginFunc    func(providerName, state, nonce, verifier string) (string, error)
+	OpenIDCallbackFunc func(
+		ctx context.Context, logger *zap.Logger, providerName, code, nonce, verifier string,
+	) (models.OIDCCallbackResult, error)
 )
 
 func providerKeyFromURL(r *http.Request) (string, error) {
@@ -42,8 +45,9 @@ func OpenIDBeginHandler(openidBegin OpenIDBeginFunc) http.HandlerFunc {
 
 		state, _ := h.RandString(16)
 		nonce, _ := h.RandString(16)
+		verifier := oauth2.GenerateVerifier()
 
-		url, err := openidBegin(providerName, state, nonce)
+		url, err := openidBegin(providerName, state, nonce, verifier)
 		if err != nil {
 			WriteError(span, w, err)
 			return
@@ -51,6 +55,7 @@ func OpenIDBeginHandler(openidBegin OpenIDBeginFunc) http.HandlerFunc {
 
 		h.SetCallbackCookie(w, r, "state", state)
 		h.SetCallbackCookie(w, r, "nonce", nonce)
+		h.SetCallbackCookie(w, r, "code_verifier", verifier)
 
 		http.Redirect(w, r, url, http.StatusFound)
 	}
@@ -84,6 +89,12 @@ func OpenIDCallbackHandler(webURL string, cookieSecureForce bool, openidCallback
 			return
 		}
 
+		verifier, err := r.Cookie("code_verifier")
+		if err != nil {
+			h.RespondWithError(w, http.StatusBadRequest, []string{apierrors.CodeOIDCVerifierNotFound})
+			return
+		}
+
 		logger := m.GetLogger(r)
 
 		result, err := openidCallback(
@@ -92,6 +103,7 @@ func OpenIDCallbackHandler(webURL string, cookieSecureForce bool, openidCallback
 			providerName,
 			r.URL.Query().Get("code"),
 			nonce.Value,
+			verifier.Value,
 		)
 		if err != nil {
 			WriteError(span, w, err)

@@ -20,6 +20,9 @@
   "errors": {
     "INVALID_PASSWORD": "Das eingebene Passwort ist falsch. Bitte erneut versuchen.",
     "INVALID_CREDENTIALS": "Ungültige E-Mail oder falsches Passwort. Bitte erneut versuchen",
+    "OIDC_VERIFIER_NOT_FOUND": "Ihre Anmeldesitzung ist abgelaufen. Bitte erneut versuchen.",
+    "OIDC_SUBJECT_MISMATCH": "Der Identitätsanbieter hat widersprüchliche Benutzerdaten geliefert.",
+    "OIDC_EMAIL_NOT_VERIFIED": "Ihre E-Mail-Adresse ist bei Ihrem Identitätsanbieter nicht bestätigt.",
     "WRONG_CODE": "Ungülter Verifizierungscode. Bitte erneut versuchen",
     "CHALLENGE_EXPIRED": "Dieser Verifizierungscode ist abgelaufen. Bitte den Vorgang erneut starten",
     "CHALLENGE_LOCKED": "Zu viele fehlgeschlagene Versuche. Bitte erneut versuchen.",
@@ -1075,6 +1078,7 @@
         "issuer": "Issuer",
         "admin_groups": "Admin-Gruppen",
         "groups_claim": "Gruppen-Claim",
+        "require_email_verified": "Bestätigte E-Mail erforderlich",
         "extra_scopes": "Zusätzliche Scopes",
         "url": "URL",
         "base_dn": "Base DN",

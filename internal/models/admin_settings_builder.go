@@ -211,6 +211,7 @@ func buildAuthSettings(auth AuthConfiguration) AuthSettings {
 		switch provider.Type {
 		case OIDCProviderType:
 			settings.Issuer = provider.OIDC.Issuer
+			settings.RequireEmailVerified = new(provider.OIDC.RequireEmailVerified)
 			if len(provider.OIDC.AdminGroups) > 0 {
 				settings.AdminGroups = provider.OIDC.AdminGroups
 				if provider.OIDC.GroupsClaim == "" {

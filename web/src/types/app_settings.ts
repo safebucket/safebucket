@@ -84,6 +84,7 @@ export interface IAdminAuthProviderSettings {
   issuer?: string;
   admin_groups?: Array<string>;
   groups_claim?: string;
+  require_email_verified?: boolean;
   extra_scopes?: Array<string>;
   url?: string;
   base_dn?: string;
