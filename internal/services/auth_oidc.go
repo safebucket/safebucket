@@ -78,27 +78,8 @@ func (s AuthService) OpenIDCallback(
 		return models.OIDCCallbackResult{}, apierrors.New(http.StatusUnauthorized, apierrors.CodeOIDCSubjectMismatch)
 	}
 
-	if !h.IsDomainAllowed(userInfo.Email, provider.Domains) {
-		if strings.TrimSpace(userInfo.Email) == "" {
-			logger.Warn("OIDC user has no email, login rejected",
-				zap.String("provider", providerKey),
-				zap.String("subject", userInfo.Subject))
-		} else {
-			logger.Debug("Domain not allowed")
-		}
-		return models.OIDCCallbackResult{}, apierrors.New(http.StatusForbidden, apierrors.CodeForbidden)
-	}
-
-	verified, present := oidcEmailVerified(userInfo, idToken)
-	if (present && !verified) || (!present && provider.RequireEmailVerified) {
-		logger.Warn("OIDC email is not verified, login rejected",
-			zap.String("provider", providerKey),
-			zap.Bool("claim_present", present))
-		return models.OIDCCallbackResult{}, apierrors.New(http.StatusForbidden, apierrors.CodeOIDCEmailNotVerified)
-	}
-
-	if !present {
-		logger.Debug("OIDC provider sent no email_verified claim", zap.String("provider", providerKey))
+	if emailErr := checkOIDCEmail(logger, provider, providerKey, idToken, userInfo); emailErr != nil {
+		return models.OIDCCallbackResult{}, emailErr
 	}
 
 	searchUser, found, err := sql.FindUserByIdentityProvider(
@@ -162,6 +143,39 @@ func (s AuthService) OpenIDCallback(
 	}
 
 	return s.issueOIDCSession(logger, &searchUser, providerKey)
+}
+
+func checkOIDCEmail(
+	logger *zap.Logger,
+	provider configuration.Provider,
+	providerKey string,
+	idToken *oidc.IDToken,
+	userInfo *oidc.UserInfo,
+) error {
+	if !h.IsDomainAllowed(userInfo.Email, provider.Domains) {
+		if strings.TrimSpace(userInfo.Email) == "" {
+			logger.Warn("OIDC user has no email, login rejected",
+				zap.String("provider", providerKey),
+				zap.String("subject", userInfo.Subject))
+		} else {
+			logger.Debug("Domain not allowed")
+		}
+		return apierrors.New(http.StatusForbidden, apierrors.CodeForbidden)
+	}
+
+	verified, present := oidcEmailVerified(userInfo, idToken)
+	if (present && !verified) || (!present && provider.RequireEmailVerified) {
+		logger.Warn("OIDC email is not verified, login rejected",
+			zap.String("provider", providerKey),
+			zap.Bool("claim_present", present))
+		return apierrors.New(http.StatusForbidden, apierrors.CodeOIDCEmailNotVerified)
+	}
+
+	if !present {
+		logger.Debug("OIDC provider sent no email_verified claim", zap.String("provider", providerKey))
+	}
+
+	return nil
 }
 
 func oidcEmailVerified(sources ...interface{ Claims(v any) error }) (bool, bool) {
