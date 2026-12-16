@@ -57,8 +57,9 @@ func TestMigrationsPreserveData(t *testing.T) {
 				assert.Equal(t, int64(1), count, "%s row should survive migration to version %d", label, last)
 			}
 
-			assert.True(t, db.Migrator().HasTable("file_comments"),
-				"file_comments should exist after migration to version %d", last)
+			for _, table := range []string{"file_comments", "teams", "team_members", "team_buckets", "team_mappings"} {
+				assert.True(t, db.Migrator().HasTable(table), "%s should exist after migration to version %d", table, last)
+			}
 
 			var file models.File
 			require.NoError(t, filesql.WithCurrentVersionSize(db).First(&file).Error)
