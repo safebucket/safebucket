@@ -10,6 +10,7 @@ import { useBucketItemDnd } from "@/components/bucket-view/components/FilesDndPr
 import { cn, formatDate, formatFileSize, formatShortDate } from "@/lib/utils";
 import { FileActions } from "@/components/file-actions/FileActions";
 import { FileIconView } from "@/components/bucket-view/components/FileIconView";
+import { ItemLocation } from "@/components/bucket-view/components/ItemLocation";
 import { RowActionsMenu } from "@/components/bucket-view/components/RowActionsMenu";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -31,6 +32,7 @@ interface IFileGridCardProps {
   enabled: boolean;
   selectedIds: Array<string>;
   onMove?: (itemId: string) => void;
+  showLocation?: boolean;
 }
 
 export const FileGridCard: FC<IFileGridCardProps> = ({
@@ -42,6 +44,7 @@ export const FileGridCard: FC<IFileGridCardProps> = ({
   enabled,
   selectedIds,
   onMove,
+  showLocation = false,
 }: IFileGridCardProps) => {
   const { t } = useTranslation();
   const kind = getFileKindStyle(file.extension);
@@ -118,9 +121,16 @@ export const FileGridCard: FC<IFileGridCardProps> = ({
           <ItemTitle className="max-w-full" title={file.name}>
             <span className="truncate">{file.name}</span>
           </ItemTitle>
-          <ItemDescription title={formatDate(file.created_at)}>
-            {renderMeta()}
-          </ItemDescription>
+          {showLocation ? (
+            <ItemLocation
+              item={file}
+              className="text-muted-foreground text-sm"
+            />
+          ) : (
+            <ItemDescription title={formatDate(file.created_at)}>
+              {renderMeta()}
+            </ItemDescription>
+          )}
         </ItemContent>
         <ItemActions>
           <RowActionsMenu item={file} onMove={onMove} />

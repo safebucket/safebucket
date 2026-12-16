@@ -449,7 +449,8 @@
   "bucket": {
     "view": {
       "folder": "Folder",
-      "search_placeholder": "Search files and folders",
+      "search_placeholder": "Search this bucket",
+      "no_search_results": "No results found",
       "go_back": "Go back",
       "dragging_more_one": "{{count}} more",
       "dragging_more_other": "{{count}} more",
@@ -526,7 +527,8 @@
       "uploading": "Uploading",
       "deleting": "Deleting",
       "processing": "Processing",
-      "empty_folder": "Folder is empty"
+      "empty_folder": "Folder is empty",
+      "location": "Location"
     },
     "bulk_download": {
       "select_row": "Select row",

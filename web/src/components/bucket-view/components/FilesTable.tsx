@@ -9,6 +9,7 @@ import { DataTable } from "@/components/common/components/DataTable/DataTable";
 import { BucketItemRow } from "@/components/bucket-view/components/BucketItemRow";
 import { FileIconView } from "@/components/bucket-view/components/FileIconView";
 import { FileStatusBadge } from "@/components/bucket-view/components/FileStatusBadge";
+import { ItemLocation } from "@/components/bucket-view/components/ItemLocation";
 import { RowActionsMenu } from "@/components/bucket-view/components/RowActionsMenu";
 import { FileActions } from "@/components/file-actions/FileActions";
 import { isFolder, isSelectable } from "@/components/bucket-view/helpers/utils";
@@ -17,6 +18,7 @@ import { formatDate, formatFileSize } from "@/lib/utils";
 
 interface IFilesTableProps {
   items: Array<BucketItem>;
+  isSearching?: boolean;
   rowSelection: RowSelectionState;
   setRowSelection: OnChangeFn<RowSelectionState>;
   enabled: boolean;
@@ -28,6 +30,7 @@ interface IFilesTableProps {
 
 export const FilesTable: FC<IFilesTableProps> = ({
   items,
+  isSearching = false,
   rowSelection,
   setRowSelection,
   enabled,
@@ -57,23 +60,46 @@ export const FilesTable: FC<IFilesTableProps> = ({
     [enabled, getSelectedIds],
   );
 
-  const columns = useMemo<Array<IDataTableColumn<BucketItem>>>(
-    () => [
-      {
-        id: "name",
-        header: t("bucket.list_view.name"),
-        sortAccessor: (item) => item.name,
-        cell: (item) => (
-          <div className="flex items-center gap-2.5 overflow-hidden">
-            <FileIconView
-              className="text-primary h-5 w-5 shrink-0"
-              isFolder={isFolder(item)}
-              extension={!isFolder(item) ? item.extension : undefined}
-            />
-            <span className="truncate font-medium">{item.name}</span>
-          </div>
-        ),
-      },
+  const columns = useMemo<Array<IDataTableColumn<BucketItem>>>(() => {
+    const nameColumn: IDataTableColumn<BucketItem> = {
+      id: "name",
+      header: t("bucket.list_view.name"),
+      sortAccessor: (item) => item.name,
+      cell: (item) => (
+        <div className="flex items-center gap-2.5 overflow-hidden">
+          <FileIconView
+            className="text-primary h-5 w-5 shrink-0"
+            isFolder={isFolder(item)}
+            extension={!isFolder(item) ? item.extension : undefined}
+          />
+          <span className="truncate font-medium">{item.name}</span>
+        </div>
+      ),
+    };
+
+    const actionsColumn: IDataTableColumn<BucketItem> = {
+      id: "actions",
+      header: "",
+      headerClassName: "w-13",
+      cellClassName: "text-right",
+      cell: (item) => <RowActionsMenu item={item} onMove={onMove} />,
+    };
+
+    if (isSearching) {
+      return [
+        nameColumn,
+        {
+          id: "location",
+          header: t("bucket.list_view.location"),
+          cellClassName: "text-muted-foreground max-w-64",
+          cell: (item) => <ItemLocation item={item} />,
+        },
+        actionsColumn,
+      ];
+    }
+
+    return [
+      nameColumn,
       {
         id: "size",
         header: t("bucket.list_view.size"),
@@ -96,23 +122,20 @@ export const FilesTable: FC<IFilesTableProps> = ({
         responsive: "sm",
         cell: (item) => <FileStatusBadge item={item} />,
       },
-      {
-        id: "actions",
-        header: "",
-        headerClassName: "w-13",
-        cellClassName: "text-right",
-        cell: (item) => <RowActionsMenu item={item} onMove={onMove} />,
-      },
-    ],
-    [t, onMove],
-  );
+      actionsColumn,
+    ];
+  }, [t, onMove, isSearching]);
 
   return (
     <DataTable
       columns={columns}
       data={items}
       getRowId={(item) => item.id}
-      emptyMessage={t("bucket.list_view.empty_folder")}
+      emptyMessage={
+        isSearching
+          ? t("bucket.view.no_search_results")
+          : t("bucket.list_view.empty_folder")
+      }
       groupOrder={(item) => (isFolder(item) ? 0 : 1)}
       defaultSortId="name"
       selection={{

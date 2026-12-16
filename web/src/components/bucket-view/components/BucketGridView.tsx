@@ -9,6 +9,7 @@ import { useOpenBucketItem } from "@/components/bucket-view/hooks/useOpenBucketI
 
 interface IBucketGridViewProps {
   items: Array<BucketItem>;
+  isSearching?: boolean;
   enabled: boolean;
   selectedIds: Array<string>;
   onMove?: (itemId: string) => void;
@@ -18,6 +19,7 @@ interface IBucketGridViewProps {
 
 export const BucketGridView: FC<IBucketGridViewProps> = ({
   items,
+  isSearching = false,
   enabled,
   selectedIds,
   onMove,
@@ -26,6 +28,14 @@ export const BucketGridView: FC<IBucketGridViewProps> = ({
 }: IBucketGridViewProps) => {
   const { t } = useTranslation();
   const openItem = useOpenBucketItem();
+
+  if (items.length === 0 && isSearching) {
+    return (
+      <p className="text-muted-foreground py-12 text-center text-sm">
+        {t("bucket.view.no_search_results")}
+      </p>
+    );
+  }
 
   if (items.length === 0) {
     return (
@@ -65,6 +75,7 @@ export const BucketGridView: FC<IBucketGridViewProps> = ({
                 enabled={enabled}
                 selectedIds={selectedIds}
                 onMove={onMove}
+                showLocation={isSearching}
               />
             ))}
           </div>
@@ -88,6 +99,7 @@ export const BucketGridView: FC<IBucketGridViewProps> = ({
                 enabled={enabled}
                 selectedIds={selectedIds}
                 onMove={onMove}
+                showLocation={isSearching}
               />
             ))}
           </div>
