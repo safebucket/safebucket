@@ -20,6 +20,9 @@
   "errors": {
     "INVALID_PASSWORD": "Invalid password. Please try again.",
     "INVALID_CREDENTIALS": "Invalid email or password. Please try again.",
+    "OIDC_VERIFIER_NOT_FOUND": "Your sign-in session expired. Please try again.",
+    "OIDC_SUBJECT_MISMATCH": "The identity provider returned inconsistent user information.",
+    "OIDC_EMAIL_NOT_VERIFIED": "Your email address is not verified by your identity provider.",
     "WRONG_CODE": "Invalid verification code. Please try again.",
     "CHALLENGE_EXPIRED": "The verification code has expired. Please start over.",
     "CHALLENGE_LOCKED": "Too many failed attempts. Please start over.",
@@ -1075,6 +1078,7 @@
         "issuer": "Issuer",
         "admin_groups": "Admin groups",
         "groups_claim": "Groups claim",
+        "require_email_verified": "Require verified email",
         "extra_scopes": "Extra scopes",
         "url": "URL",
         "base_dn": "Base DN",

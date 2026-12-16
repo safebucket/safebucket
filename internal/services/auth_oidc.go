@@ -2,7 +2,9 @@ package services
 
 import (
 	"context"
+	"encoding/json"
 	"net/http"
+	"strconv"
 	"strings"
 
 	"github.com/safebucket/safebucket/internal/activity"
@@ -24,25 +26,27 @@ import (
 	"gorm.io/gorm"
 )
 
-func (s AuthService) OpenIDBegin(providerName string, state string, nonce string) (string, error) {
+func (s AuthService) OpenIDBegin(providerName, state, nonce, verifier string) (string, error) {
 	provider, ok := s.Providers[providerName]
 	if !ok || provider.Type != models.OIDCProviderType {
 		return "", apierrors.New(http.StatusNotFound, apierrors.CodeProviderNotFound)
 	}
 
-	url := provider.OauthConfig.AuthCodeURL(state, oidc.Nonce(nonce), oauth2.AccessTypeOffline)
+	url := provider.OauthConfig.AuthCodeURL(
+		state, oidc.Nonce(nonce), oauth2.AccessTypeOffline, oauth2.S256ChallengeOption(verifier),
+	)
 	return url, nil
 }
 
 func (s AuthService) OpenIDCallback(
-	ctx context.Context, logger *zap.Logger, providerKey string, code string, nonce string,
+	ctx context.Context, logger *zap.Logger, providerKey, code, nonce, verifier string,
 ) (models.OIDCCallbackResult, error) {
 	provider, ok := s.Providers[providerKey]
 	if !ok || provider.Type != models.OIDCProviderType {
 		return models.OIDCCallbackResult{}, apierrors.New(http.StatusNotFound, apierrors.CodeProviderNotFound)
 	}
 
-	oauth2Token, err := provider.OauthConfig.Exchange(ctx, code)
+	oauth2Token, err := provider.OauthConfig.Exchange(ctx, code, oauth2.VerifierOption(verifier))
 	if err != nil {
 		logger.Error("Failed to exchange OAuth2 token", zap.Error(err))
 		return models.OIDCCallbackResult{}, apierrors.New(http.StatusBadRequest, apierrors.CodeOAuthExchangeFailed)
@@ -69,6 +73,11 @@ func (s AuthService) OpenIDCallback(
 		return models.OIDCCallbackResult{}, apierrors.New(http.StatusBadGateway, apierrors.CodeOAuthUserinfoFailed)
 	}
 
+	if userInfo.Subject != idToken.Subject {
+		logger.Warn("OIDC userinfo sub doesn't match token sub", zap.String("provider", providerKey))
+		return models.OIDCCallbackResult{}, apierrors.New(http.StatusUnauthorized, apierrors.CodeOIDCSubjectMismatch)
+	}
+
 	if !h.IsDomainAllowed(userInfo.Email, provider.Domains) {
 		if strings.TrimSpace(userInfo.Email) == "" {
 			logger.Warn("OIDC user has no email, login rejected",
@@ -78,6 +87,18 @@ func (s AuthService) OpenIDCallback(
 			logger.Debug("Domain not allowed")
 		}
 		return models.OIDCCallbackResult{}, apierrors.New(http.StatusForbidden, apierrors.CodeForbidden)
+	}
+
+	verified, present := oidcEmailVerified(userInfo, idToken)
+	if (present && !verified) || (!present && provider.RequireEmailVerified) {
+		logger.Warn("OIDC email is not verified, login rejected",
+			zap.String("provider", providerKey),
+			zap.Bool("claim_present", present))
+		return models.OIDCCallbackResult{}, apierrors.New(http.StatusForbidden, apierrors.CodeOIDCEmailNotVerified)
+	}
+
+	if !present {
+		logger.Debug("OIDC provider sent no email_verified claim", zap.String("provider", providerKey))
 	}
 
 	searchUser, found, err := sql.FindUserByIdentityProvider(
@@ -141,6 +162,30 @@ func (s AuthService) OpenIDCallback(
 	}
 
 	return s.issueOIDCSession(logger, &searchUser, providerKey)
+}
+
+func oidcEmailVerified(sources ...interface{ Claims(v any) error }) (bool, bool) {
+	for _, source := range sources {
+		var claims struct {
+			EmailVerified json.RawMessage `json:"email_verified"`
+		}
+		if err := source.Claims(&claims); err != nil || claims.EmailVerified == nil ||
+			string(claims.EmailVerified) == "null" {
+			continue
+		}
+
+		var verified bool
+		if err := json.Unmarshal(claims.EmailVerified, &verified); err == nil {
+			return verified, true
+		}
+		var verifiedStr string
+		if err := json.Unmarshal(claims.EmailVerified, &verifiedStr); err != nil {
+			return false, true
+		}
+		verified, err := strconv.ParseBool(verifiedStr)
+		return err == nil && verified, true
+	}
+	return false, false
 }
 
 func oidcNames(userInfo *oidc.UserInfo) (string, string, bool) {

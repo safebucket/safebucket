@@ -129,6 +129,7 @@ auth:
 #        scopes: [openid, profile, email, groups]  # OAuth2 scopes, must include openid (default: [openid, profile, email])
 #        groups_claim: groups       # Claim to read groups from (default: groups)
 #        admin_groups: [safebucket-admins]  # Groups granting the admin role, synced at each login
+#        require_email_verified: false  # Reject logins without an email_verified claim
 #      sharing:
 #        allowed: true
 #        domains: []

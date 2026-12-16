@@ -14,8 +14,8 @@ type MockOpenIDBeginFunc struct {
 	mock.Mock
 }
 
-func (m *MockOpenIDBeginFunc) OpenIDBegin(providerName, state, nonce string) (string, error) {
-	args := m.Called(providerName, state, nonce)
+func (m *MockOpenIDBeginFunc) OpenIDBegin(providerName, state, nonce, verifier string) (string, error) {
+	args := m.Called(providerName, state, nonce, verifier)
 	return args.String(0), args.Error(1)
 }
 
@@ -28,9 +28,10 @@ func (m *MockOpenIDCallbackFunc) OpenIDCallback(
 	logger *zap.Logger,
 	providerName,
 	code,
-	nonce string,
+	nonce,
+	verifier string,
 ) (models.OIDCCallbackResult, error) {
-	args := m.Called(ctx, logger, providerName, code, nonce)
+	args := m.Called(ctx, logger, providerName, code, nonce, verifier)
 	return args.Get(0).(models.OIDCCallbackResult), args.Error(1) //nolint:errcheck // test mock type assertion
 }
 
