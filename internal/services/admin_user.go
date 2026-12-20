@@ -150,6 +150,16 @@ func (s AdminUserService) DeleteUser(logger *zap.Logger, user models.UserClaims,
 			return result.Error
 		}
 
+		result = tx.Where("user_id = ?", userID).Delete(&models.TeamMember{})
+		if result.Error != nil {
+			logger.Error(
+				"Failed to delete user team memberships",
+				zap.Error(result.Error),
+				zap.String("user_id", userID.String()),
+			)
+			return result.Error
+		}
+
 		result = tx.Unscoped().Where("user_id = ?", userID).Delete(&models.Challenge{})
 		if result.Error != nil {
 			logger.Error(

@@ -25,6 +25,9 @@ func TestRBAC_Group(t *testing.T) {
 			contribA := app.CreateUser(t, "contriba@example.com")
 			ownerB := app.CreateUser(t, "ownerb@example.com")
 			nonMember := app.CreateUser(t, "nonmember@example.com")
+			teamViewer := app.CreateUser(t, "teamviewer@example.com")
+			teamContrib := app.CreateUser(t, "teamcontrib@example.com")
+			teamOwner := app.CreateUser(t, "teamowner@example.com")
 
 			ownerAToken := app.LoginAs(t, ownerA.Email)
 			ownerBToken := app.LoginAs(t, ownerB.Email)
@@ -32,6 +35,21 @@ func TestRBAC_Group(t *testing.T) {
 			contribAToken := app.LoginAs(t, contribA.Email)
 			nonMemberToken := app.LoginAs(t, nonMember.Email)
 			adminToken := app.LoginAdmin(t)
+			teamViewerToken := app.LoginAs(t, teamViewer.Email)
+			teamContribToken := app.LoginAs(t, teamContrib.Email)
+			teamOwnerToken := app.LoginAs(t, teamOwner.Email)
+
+			// These three users reach the bucket only through a team.
+			teamGroups := map[uuid.UUID]models.Group{
+				seedTeam(t, app, teamViewer.ID):  models.GroupViewer,
+				seedTeam(t, app, teamContrib.ID): models.GroupContributor,
+				seedTeam(t, app, teamOwner.ID):   models.GroupOwner,
+			}
+			grantTeams := func(bucketID uuid.UUID) {
+				for teamID, group := range teamGroups {
+					grantTeam(t, app, teamID, bucketID, group)
+				}
+			}
 
 			bucketA := app.CreateBucket(t, ownerAToken, "bucketA")
 			app.AddMembers(t, ownerAToken, bucketA.ID.String(), []models.BucketMemberBody{
@@ -39,6 +57,8 @@ func TestRBAC_Group(t *testing.T) {
 				{Email: contribA.Email, Group: models.GroupContributor},
 				{Email: app.Config.App.AdminEmail, Group: models.GroupViewer},
 			})
+
+			grantTeams(bucketA.ID)
 
 			bucketB := app.CreateBucket(t, ownerBToken, "bucketB")
 
@@ -48,12 +68,16 @@ func TestRBAC_Group(t *testing.T) {
 				isViewerPlus  bool
 				isContribPlus bool
 				isOwnerPlus   bool
+				teamOnly      bool
 			}{
-				{"viewer", viewerAToken, true, false, false},
-				{"contrib", contribAToken, true, true, false},
-				{"owner", ownerAToken, true, true, true},
-				{"admin", adminToken, true, true, true},
-				{"nonmember", nonMemberToken, false, false, false},
+				{"viewer", viewerAToken, true, false, false, false},
+				{"contrib", contribAToken, true, true, false, false},
+				{"owner", ownerAToken, true, true, true, false},
+				{"admin", adminToken, true, true, true, false},
+				{"nonmember", nonMemberToken, false, false, false, false},
+				{"team viewer", teamViewerToken, true, false, false, true},
+				{"team contrib", teamContribToken, true, true, false, true},
+				{"team owner", teamOwnerToken, true, true, true, true},
 			}
 
 			createFile := func() string {
@@ -89,6 +113,7 @@ func TestRBAC_Group(t *testing.T) {
 					{Email: viewerA.Email, Group: models.GroupViewer},
 					{Email: contribA.Email, Group: models.GroupContributor},
 				})
+				grantTeams(b.ID)
 				return b.ID.String()
 			}
 
@@ -139,6 +164,9 @@ func TestRBAC_Group(t *testing.T) {
 				{"DELETE shares", http.MethodDelete, func() string { return fmt.Sprintf("/api/v1/buckets/%s/shares/%s", bucketA.ID, createShare()) }, func() any { return nil }, "owner", 204},
 			}
 
+			// Notification preferences are stored on the direct membership, which team members don't have.
+			teamOnlyCodes := map[string]int{"PATCH notifications": http.StatusNotFound}
+
 			for _, route := range routes {
 				for _, actor := range actors {
 					t.Run(fmt.Sprintf("%s by %s", route.name, actor.name), func(t *testing.T) {
@@ -156,7 +184,9 @@ func TestRBAC_Group(t *testing.T) {
 
 						status := app.DoStatus(t, route.method, path, actor.token, route.bodyFunc())
 
-						if allowed {
+						if code, ok := teamOnlyCodes[route.name]; ok && actor.teamOnly {
+							require.Equal(t, code, status, "%s by %s", route.name, actor.name)
+						} else if allowed {
 							require.Equal(t, route.successCode, status, "%s by %s should succeed", route.name, actor.name)
 						} else {
 							require.Equal(t, 403, status, "%s by %s should be forbidden", route.name, actor.name)

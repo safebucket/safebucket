@@ -1,29 +1,11 @@
 package rbac
 
 import (
-	"errors"
-
 	"github.com/safebucket/safebucket/internal/models"
 
 	"github.com/google/uuid"
 	"gorm.io/gorm"
 )
-
-func GetUserMembership(
-	db *gorm.DB,
-	userID uuid.UUID,
-	bucketID uuid.UUID,
-) (*models.Membership, error) {
-	var membership models.Membership
-	err := db.Where("user_id = ? AND bucket_id = ?", userID, bucketID).First(&membership).Error
-	if errors.Is(err, gorm.ErrRecordNotFound) {
-		return nil, nil
-	}
-	if err != nil {
-		return nil, err
-	}
-	return &membership, nil
-}
 
 func GetBucketMembers(db *gorm.DB, bucketID uuid.UUID) ([]models.Membership, error) {
 	var memberships []models.Membership
@@ -31,10 +13,39 @@ func GetBucketMembers(db *gorm.DB, bucketID uuid.UUID) ([]models.Membership, err
 	return memberships, err
 }
 
-func GetUserBuckets(db *gorm.DB, userID uuid.UUID) ([]models.Membership, error) {
-	var memberships []models.Membership
-	err := db.Where("user_id = ?", userID).Preload("Bucket").Find(&memberships).Error
-	return memberships, err
+// GetAccessibleBucketIDs returns the buckets the user can open, directly or through a team. Deleted buckets are
+// included, because the activity feed needs them.
+func GetAccessibleBucketIDs(db *gorm.DB, userID uuid.UUID) ([]uuid.UUID, error) {
+	var ids []uuid.UUID
+	err := db.Raw(`SELECT bucket_id FROM memberships WHERE user_id = ? AND deleted_at IS NULL
+UNION
+SELECT tb.bucket_id FROM team_members tm
+JOIN team_buckets tb ON tb.team_id = tm.team_id
+WHERE tm.user_id = ?`, userID, userID).Scan(&ids).Error
+	return ids, err
+}
+
+// GetEffectiveGroup returns the highest of the user's direct and team roles on the bucket, or an empty group.
+// The highest role is picked in Go because SQLite sorts the group as text.
+func GetEffectiveGroup(db *gorm.DB, userID uuid.UUID, bucketID uuid.UUID) (models.Group, error) {
+	var groups []string
+	err := db.Raw(`SELECT "group" FROM memberships
+WHERE user_id = ? AND bucket_id = ? AND deleted_at IS NULL
+UNION ALL
+SELECT tb."group" FROM team_members tm
+JOIN team_buckets tb ON tb.team_id = tm.team_id
+WHERE tm.user_id = ? AND tb.bucket_id = ?`, userID, bucketID, userID, bucketID).Scan(&groups).Error
+	if err != nil {
+		return "", err
+	}
+
+	var best models.Group
+	for _, group := range groups {
+		if groupRank(models.Group(group)) > groupRank(best) {
+			best = models.Group(group)
+		}
+	}
+	return best, nil
 }
 
 func CreateMembership(db *gorm.DB, userID uuid.UUID, bucketID uuid.UUID, group models.Group) error {
@@ -68,12 +79,12 @@ func HasBucketAccess(
 	bucketID uuid.UUID,
 	requiredGroup models.Group,
 ) (bool, error) {
-	membership, err := GetUserMembership(db, userID, bucketID)
+	group, err := GetEffectiveGroup(db, userID, bucketID)
 	if err != nil {
 		return false, err
 	}
-	if membership == nil {
+	if group == "" {
 		return false, nil
 	}
-	return HasGroup(membership.Group, requiredGroup), nil
+	return HasGroup(group, requiredGroup), nil
 }
