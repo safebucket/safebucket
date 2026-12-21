@@ -17,6 +17,8 @@ type Bucket struct {
 	CreatedBy   uuid.UUID      `gorm:"not null"              json:"-"`
 	UpdatedAt   time.Time      `                             json:"updated_at"`
 	DeletedAt   gorm.DeletedAt `gorm:"index"                 json:"deleted_at"`
+
+	CurrentUserGroup Group `gorm:"-" json:"current_user_group,omitempty"`
 }
 
 type BucketActivity struct {
@@ -48,6 +50,7 @@ type AdminBucketListItem struct {
 	UpdatedAt   time.Time `json:"updated_at"`
 	Creator     UserInfo  `json:"creator"`
 	MemberCount int64     `json:"member_count"`
+	TeamCount   int64     `json:"team_count"`
 	FileCount   int64     `json:"file_count"`
 	Size        int64     `json:"size"`
 }
