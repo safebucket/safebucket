@@ -34,6 +34,25 @@ func NewLogFilter(criteria models.ActivityFields) models.LogFilter {
 	}
 }
 
+func NewTeamActivity(
+	message string,
+	userID uuid.UUID,
+	team models.Team,
+	changes map[string]models.ActivityChange,
+) models.Activity {
+	return models.Activity{
+		Message: message,
+		Filter: NewLogFilter(models.ActivityFields{
+			Action:     message,
+			ObjectType: rbac.ResourceTeam.String(),
+			UserID:     userID.String(),
+			TeamID:     team.ID.String(),
+			TeamName:   team.Name,
+		}),
+		Changes: changes,
+	}
+}
+
 var authorizedObjects = [5]rbac.Resource{
 	rbac.ResourceBucket,
 	rbac.ResourceFile,
