@@ -14,18 +14,19 @@ import (
 )
 
 type Provider struct {
-	Name           string
-	Type           models.ProviderType
-	Domains        []string
-	Provider       *oidc.Provider
-	Verifier       *oidc.IDTokenVerifier
-	OauthConfig    oauth2.Config
-	LDAPConfig     *ldapclient.Config
-	Order          int
-	MFARequired    bool
-	SharingOptions models.SharingConfiguration
-	AdminGroups    map[string]struct{}
-	GroupsClaim    string
+	Name                 string
+	Type                 models.ProviderType
+	Domains              []string
+	Provider             *oidc.Provider
+	Verifier             *oidc.IDTokenVerifier
+	OauthConfig          oauth2.Config
+	LDAPConfig           *ldapclient.Config
+	Order                int
+	MFARequired          bool
+	SharingOptions       models.SharingConfiguration
+	AdminGroups          map[string]struct{}
+	GroupsClaim          string
+	RequireEmailVerified bool
 }
 
 type Providers map[string]Provider
@@ -97,17 +98,18 @@ func LoadProviders(
 			}
 
 			providers[name] = Provider{
-				Name:           providerCfg.Name,
-				Type:           providerCfg.Type,
-				Domains:        providerCfg.Domains,
-				Provider:       provider,
-				Verifier:       verifier,
-				OauthConfig:    oauthConfig,
-				Order:          idx,
-				MFARequired:    providerCfg.MFARequired,
-				SharingOptions: providerCfg.SharingConfiguration,
-				AdminGroups:    adminGroups,
-				GroupsClaim:    groupsClaim,
+				Name:                 providerCfg.Name,
+				Type:                 providerCfg.Type,
+				Domains:              providerCfg.Domains,
+				Provider:             provider,
+				Verifier:             verifier,
+				OauthConfig:          oauthConfig,
+				Order:                idx,
+				MFARequired:          providerCfg.MFARequired,
+				SharingOptions:       providerCfg.SharingConfiguration,
+				AdminGroups:          adminGroups,
+				GroupsClaim:          groupsClaim,
+				RequireEmailVerified: providerCfg.OIDC.RequireEmailVerified,
 			}
 			idx++
 

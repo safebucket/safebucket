@@ -103,22 +103,23 @@ type AuthSettings struct {
 }
 
 type AuthProviderSettings struct {
-	Key             string   `json:"key"`
-	Name            string   `json:"name,omitempty"`
-	Type            string   `json:"type"`
-	Domains         []string `json:"domains,omitempty"`
-	MFARequired     bool     `json:"mfa_required"`
-	SharingAllowed  bool     `json:"sharing_allowed"`
-	Issuer          string   `json:"issuer,omitempty"`
-	AdminGroups     []string `json:"admin_groups,omitempty"`
-	GroupsClaim     string   `json:"groups_claim,omitempty"`
-	Scopes          []string `json:"scopes,omitempty"`
-	URL             string   `json:"url,omitempty"`
-	BaseDN          string   `json:"base_dn,omitempty"`
-	UserFilter      string   `json:"user_filter,omitempty"`
-	StartTLS        *bool    `json:"start_tls,omitempty"`
-	TLSInsecureSkip *bool    `json:"tls_insecure_skip,omitempty"`
-	AttributeEmail  string   `json:"attribute_email,omitempty"`
+	Key                  string   `json:"key"`
+	Name                 string   `json:"name,omitempty"`
+	Type                 string   `json:"type"`
+	Domains              []string `json:"domains,omitempty"`
+	MFARequired          bool     `json:"mfa_required"`
+	SharingAllowed       bool     `json:"sharing_allowed"`
+	Issuer               string   `json:"issuer,omitempty"`
+	AdminGroups          []string `json:"admin_groups,omitempty"`
+	GroupsClaim          string   `json:"groups_claim,omitempty"`
+	RequireEmailVerified *bool    `json:"require_email_verified,omitempty"`
+	Scopes               []string `json:"scopes,omitempty"`
+	URL                  string   `json:"url,omitempty"`
+	BaseDN               string   `json:"base_dn,omitempty"`
+	UserFilter           string   `json:"user_filter,omitempty"`
+	StartTLS             *bool    `json:"start_tls,omitempty"`
+	TLSInsecureSkip      *bool    `json:"tls_insecure_skip,omitempty"`
+	AttributeEmail       string   `json:"attribute_email,omitempty"`
 }
 
 type ObservabilitySettings struct {

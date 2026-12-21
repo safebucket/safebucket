@@ -14,17 +14,20 @@ const (
 )
 
 const (
-	CodeInvalidProviderName = "INVALID_PROVIDER_NAME"
-	CodeProviderNotFound    = "PROVIDER_NOT_FOUND"
-	CodeUnknownUserProvider = "UNKNOWN_USER_PROVIDER"
-	CodeOAuthExchangeFailed = "OAUTH_EXCHANGE_FAILED"
-	CodeOAuthUserinfoFailed = "OAUTH_USERINFO_FAILED"
-	CodeIDTokenMissing      = "ID_TOKEN_MISSING"
-	CodeIDTokenVerifyFailed = "ID_TOKEN_VERIFY_FAILED"
-	CodeOIDCStateNotFound   = "OIDC_STATE_NOT_FOUND"
-	CodeOIDCStateMismatch   = "OIDC_STATE_MISMATCH"
-	CodeOIDCNonceNotFound   = "OIDC_NONCE_NOT_FOUND"
-	CodeOIDCNonceMismatch   = "OIDC_NONCE_MISMATCH"
+	CodeInvalidProviderName  = "INVALID_PROVIDER_NAME"
+	CodeProviderNotFound     = "PROVIDER_NOT_FOUND"
+	CodeUnknownUserProvider  = "UNKNOWN_USER_PROVIDER"
+	CodeOAuthExchangeFailed  = "OAUTH_EXCHANGE_FAILED"
+	CodeOAuthUserinfoFailed  = "OAUTH_USERINFO_FAILED"
+	CodeIDTokenMissing       = "ID_TOKEN_MISSING"
+	CodeIDTokenVerifyFailed  = "ID_TOKEN_VERIFY_FAILED"
+	CodeOIDCStateNotFound    = "OIDC_STATE_NOT_FOUND"
+	CodeOIDCStateMismatch    = "OIDC_STATE_MISMATCH"
+	CodeOIDCNonceNotFound    = "OIDC_NONCE_NOT_FOUND"
+	CodeOIDCNonceMismatch    = "OIDC_NONCE_MISMATCH"
+	CodeOIDCVerifierNotFound = "OIDC_VERIFIER_NOT_FOUND"
+	CodeOIDCSubjectMismatch  = "OIDC_SUBJECT_MISMATCH"
+	CodeOIDCEmailNotVerified = "OIDC_EMAIL_NOT_VERIFIED"
 )
 
 const (

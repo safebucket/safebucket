@@ -28,6 +28,7 @@ func TestOpenIDBeginHandler(t *testing.T) {
 		providerName,
 		mock.AnythingOfType("string"),
 		mock.AnythingOfType("string"),
+		mock.AnythingOfType("string"),
 	).Return(redirectURL, nil)
 
 	req := httptest.NewRequest(http.MethodGet, "/auth/google", nil)
@@ -47,13 +48,17 @@ func TestOpenIDBeginHandler(t *testing.T) {
 	args := mockOpenIDBegin.Calls[0].Arguments
 	state := args.Get(1)
 	nonce := args.Get(2)
+	verifier := args.Get(3)
 
 	cookies := recorder.Result().Cookies()
-	assert.Len(t, cookies, 2)
+	assert.Len(t, cookies, 3)
 	assert.Equal(t, "state", cookies[0].Name)
 	assert.Equal(t, state, cookies[0].Value)
 	assert.Equal(t, "nonce", cookies[1].Name)
 	assert.Equal(t, nonce, cookies[1].Value)
+	assert.Equal(t, "code_verifier", cookies[2].Name)
+	assert.Equal(t, verifier, cookies[2].Value)
+	assert.NotEqual(t, state, verifier)
 }
 
 func TestOpenIDBeginHandler_ProviderNotFound(t *testing.T) {
@@ -63,6 +68,7 @@ func TestOpenIDBeginHandler_ProviderNotFound(t *testing.T) {
 	mockOpenIDBegin.On(
 		"OpenIDBegin",
 		providerName,
+		mock.AnythingOfType("string"),
 		mock.AnythingOfType("string"),
 		mock.AnythingOfType("string"),
 	).Return("", apierrors.New(http.StatusNotFound, apierrors.CodeProviderNotFound))
@@ -92,6 +98,7 @@ func TestOpenIDCallbackHandler(t *testing.T) {
 	code := "test_code"
 	state := "test_state"
 	nonce := "test_nonce"
+	verifier := "test_verifier"
 	accessToken := "test_access_token"
 	refreshToken := "test_refresh_token"
 
@@ -102,6 +109,7 @@ func TestOpenIDCallbackHandler(t *testing.T) {
 		providerName,
 		code,
 		nonce,
+		verifier,
 	).Return(models.OIDCCallbackResult{
 		AccessToken:  accessToken,
 		RefreshToken: refreshToken,
@@ -120,6 +128,7 @@ func TestOpenIDCallbackHandler(t *testing.T) {
 
 	req.AddCookie(&http.Cookie{Name: "state", Value: state})
 	req.AddCookie(&http.Cookie{Name: "nonce", Value: nonce})
+	req.AddCookie(&http.Cookie{Name: "code_verifier", Value: verifier})
 
 	handler := OpenIDCallbackHandler(webURL, false, mockOpenIDCallback.OpenIDCallback)
 	handler(recorder, req)
@@ -159,6 +168,7 @@ func TestOpenIDCallbackHandler_Errors(t *testing.T) {
 	code := "test_code"
 	state := "test_state"
 	nonce := "test_nonce"
+	verifier := "test_verifier"
 
 	testCases := []struct {
 		name               string
@@ -192,10 +202,20 @@ func TestOpenIDCallbackHandler_Errors(t *testing.T) {
 			expectedError:      "OIDC_NONCE_NOT_FOUND",
 		},
 		{
+			name: "Missing code verifier cookie",
+			setupRequest: func(req *http.Request) {
+				req.AddCookie(&http.Cookie{Name: "state", Value: state})
+				req.AddCookie(&http.Cookie{Name: "nonce", Value: nonce})
+			},
+			expectedStatusCode: http.StatusBadRequest,
+			expectedError:      "OIDC_VERIFIER_NOT_FOUND",
+		},
+		{
 			name: "OpenIDCallback error",
 			setupRequest: func(req *http.Request) {
 				req.AddCookie(&http.Cookie{Name: "state", Value: state})
 				req.AddCookie(&http.Cookie{Name: "nonce", Value: nonce})
+				req.AddCookie(&http.Cookie{Name: "code_verifier", Value: verifier})
 				mockOpenIDCallback.On(
 					"OpenIDCallback",
 					mock.Anything, // ctx context.Context
@@ -203,6 +223,7 @@ func TestOpenIDCallbackHandler_Errors(t *testing.T) {
 					providerName,
 					code,
 					nonce,
+					verifier,
 				).Return(models.OIDCCallbackResult{}, errors.New("OpenIDCallback error"))
 			},
 			expectedStatusCode: http.StatusInternalServerError,

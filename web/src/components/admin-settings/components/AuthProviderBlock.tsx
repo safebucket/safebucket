@@ -44,6 +44,11 @@ export function AuthProviderBlock({
           <TextValue value={provider.groups_claim} />
         </SettingRow>
       )}
+      {provider.require_email_verified !== undefined && (
+        <SettingRow label={t("admin.settings.fields.require_email_verified")}>
+          <BoolValue value={provider.require_email_verified} />
+        </SettingRow>
+      )}
       {provider.extra_scopes && (
         <SettingRow label={t("admin.settings.fields.extra_scopes")}>
           <ListValue values={provider.extra_scopes} />
