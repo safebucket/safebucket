@@ -13,8 +13,6 @@ func GetBucketMembers(db *gorm.DB, bucketID uuid.UUID) ([]models.Membership, err
 	return memberships, err
 }
 
-// GetAccessibleBucketIDs returns the buckets the user can open, directly or through a team. Deleted buckets are
-// included, because the activity feed needs them.
 func GetAccessibleBucketIDs(db *gorm.DB, userID uuid.UUID) ([]uuid.UUID, error) {
 	var ids []uuid.UUID
 	err := db.Raw(`SELECT bucket_id FROM memberships WHERE user_id = ? AND deleted_at IS NULL
@@ -25,8 +23,6 @@ WHERE tm.user_id = ?`, userID, userID).Scan(&ids).Error
 	return ids, err
 }
 
-// GetEffectiveGroup returns the highest of the user's direct and team roles on the bucket, or an empty group.
-// The highest role is picked in Go because SQLite sorts the group as text.
 func GetEffectiveGroup(db *gorm.DB, userID uuid.UUID, bucketID uuid.UUID) (models.Group, error) {
 	var groups []string
 	err := db.Raw(`SELECT "group" FROM memberships

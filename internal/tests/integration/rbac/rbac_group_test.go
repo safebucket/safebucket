@@ -39,7 +39,6 @@ func TestRBAC_Group(t *testing.T) {
 			teamContribToken := app.LoginAs(t, teamContrib.Email)
 			teamOwnerToken := app.LoginAs(t, teamOwner.Email)
 
-			// These three users reach the bucket only through a team.
 			teamGroups := map[uuid.UUID]models.Group{
 				seedTeam(t, app, teamViewer.ID):  models.GroupViewer,
 				seedTeam(t, app, teamContrib.ID): models.GroupContributor,
@@ -164,7 +163,7 @@ func TestRBAC_Group(t *testing.T) {
 				{"DELETE shares", http.MethodDelete, func() string { return fmt.Sprintf("/api/v1/buckets/%s/shares/%s", bucketA.ID, createShare()) }, func() any { return nil }, "owner", 204},
 			}
 
-			// Notification preferences are stored on the direct membership, which team members don't have.
+			// Notification preferences live on the direct membership.
 			teamOnlyCodes := map[string]int{"PATCH notifications": http.StatusNotFound}
 
 			for _, route := range routes {

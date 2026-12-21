@@ -15,7 +15,6 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// seedTeam writes the team straight to the database, because these tests only cover the access it gives.
 func seedTeam(t *testing.T, app *bootstrap.TestApp, members ...uuid.UUID) uuid.UUID {
 	t.Helper()
 	team := models.Team{Name: uuid.NewString()}
@@ -48,7 +47,6 @@ func TestRBAC_TeamReadPaths(t *testing.T) {
 			bobToken := app.LoginAs(t, bob.Email)
 			adminToken := app.LoginAdmin(t)
 
-			// Bob opens campaign through two teams only, and archive both directly and through a team.
 			campaign := app.CreateBucket(t, aliceToken, "campaign")
 			archive := app.CreateBucket(t, aliceToken, "archive")
 			app.AddMembers(t, aliceToken, archive.ID.String(), []models.BucketMemberBody{
