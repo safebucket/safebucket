@@ -22,14 +22,6 @@ type TeamService struct {
 	DB *gorm.DB
 }
 
-type teamListRow struct {
-	models.Team
-
-	CurrentUserRole models.TeamRole
-	MemberCount     int64
-	BucketCount     int64
-}
-
 func (s TeamService) Routes() chi.Router {
 	r := chi.NewRouter()
 
@@ -53,35 +45,24 @@ func (s TeamService) Routes() chi.Router {
 }
 
 func (s TeamService) GetTeamList(logger *zap.Logger, user models.UserClaims, _ uuid.UUIDs) []models.TeamResponse {
-	var rows []teamListRow
-	err := s.DB.Raw(`SELECT t.id, t.name, t.description, t.created_at, t.updated_at,
-(SELECT COALESCE(MAX(tm.role), '') FROM team_members tm WHERE tm.team_id = t.id AND tm.user_id = ?) AS current_user_role,
-(SELECT COUNT(DISTINCT tm.user_id) FROM team_members tm JOIN users u ON u.id = tm.user_id
-	WHERE tm.team_id = t.id AND u.deleted_at IS NULL) AS member_count,
+	query := s.DB.Model(&models.Team{})
+	if user.Role != models.RoleAdmin {
+		query = query.Where("id IN (SELECT team_id FROM team_members WHERE user_id = ?)", user.UserID)
+	}
+
+	teams := []models.TeamResponse{}
+	err := query.Select(`teams.*,
+(SELECT MAX(role) FROM team_members WHERE team_id = teams.id AND user_id = ?) AS current_user_role,
+(SELECT COUNT(DISTINCT user_id) FROM team_members WHERE team_id = teams.id) AS member_count,
 (SELECT COUNT(*) FROM team_buckets tb JOIN buckets b ON b.id = tb.bucket_id
-	WHERE tb.team_id = t.id AND b.deleted_at IS NULL) AS bucket_count
-FROM teams t
-WHERE ? OR t.id IN (SELECT team_id FROM team_members WHERE user_id = ?)
-ORDER BY t.name`, user.UserID, user.Role == models.RoleAdmin, user.UserID).Scan(&rows).Error
+	WHERE tb.team_id = teams.id AND b.deleted_at IS NULL) AS bucket_count`, user.UserID).
+		Order("name").
+		Scan(&teams).Error
 	if err != nil {
 		logger.Error("Failed to list teams", zap.Error(err))
 		return []models.TeamResponse{}
 	}
-
-	result := make([]models.TeamResponse, 0, len(rows))
-	for _, row := range rows {
-		result = append(result, models.TeamResponse{
-			ID:              row.ID,
-			Name:            row.Name,
-			Description:     row.Description,
-			CurrentUserRole: row.CurrentUserRole,
-			MemberCount:     &row.MemberCount,
-			BucketCount:     &row.BucketCount,
-			CreatedAt:       row.CreatedAt,
-			UpdatedAt:       row.UpdatedAt,
-		})
-	}
-	return result
+	return teams
 }
 
 func (s TeamService) CreateTeam(
