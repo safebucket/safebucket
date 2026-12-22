@@ -15,6 +15,7 @@ import type { FC } from "react";
 
 import type { IPublicShareResponse } from "@/types/share.ts";
 import { getUserDisplayName, getUserInitials } from "@/types/user.ts";
+import { Logo } from "@/components/common/Logo";
 import { Button } from "@/components/ui/button.tsx";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar.tsx";
 import { formatFileSize } from "@/lib/utils.ts";
@@ -55,11 +56,7 @@ export const ShareHeader: FC<IShareHeaderProps> = ({
 
   return (
     <aside className="share-panel-gradient flex min-w-0 flex-col items-center p-5 text-center sm:min-h-78 sm:items-start sm:p-8 sm:text-left">
-      <img
-        src="/safebucket_banner.png"
-        alt={t("share_consumer.app_logo")}
-        className="h-10 w-auto max-w-48 object-contain object-left"
-      />
+      <Logo className="dark h-10 w-auto max-w-48" />
 
       <div className="mt-10 w-full space-y-6 sm:mt-auto sm:pt-16">
         <div className="space-y-3">
@@ -76,7 +73,7 @@ export const ShareHeader: FC<IShareHeaderProps> = ({
             </span>
           </div>
 
-          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
+          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl wrap-break-word">
             {shareContent.name}
           </h1>
 
