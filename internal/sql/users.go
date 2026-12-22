@@ -26,26 +26,74 @@ func GetUserByID(db *gorm.DB, userID uuid.UUID) (models.User, error) {
 	return user, nil
 }
 
-func FindUserByIdentityProvider(
+func FindLocalUserByEmail(db *gorm.DB, email string) (models.User, bool, error) {
+	var user models.User
+	result := db.Preload("MFADevices", "is_verified = ?", true).
+		Where("email = ? AND hashed_password IS NOT NULL", models.NormalizeEmail(email)).
+		Find(&user)
+	return user, result.RowsAffected > 0, result.Error
+}
+
+// ResolveIdentity returns the account linked to an external identity, creating it on first login.
+func ResolveIdentity(
+	logger *zap.Logger,
 	db *gorm.DB,
-	email string,
-	providerType models.ProviderType,
-	providerKey string,
-	preloadMFA bool,
-) (models.User, bool, error) {
-	tx := db
-	if preloadMFA {
-		tx = tx.Preload("MFADevices", "is_verified = ?", true)
+	identity models.UserIdentity,
+	user models.User,
+) (models.User, error) {
+	err := db.Transaction(func(tx *gorm.DB) error {
+		existing, found, err := findIdentity(tx, identity, user.Email)
+		if err != nil {
+			return err
+		}
+
+		if found {
+			if existing.Subject == "" {
+				claim := models.UserIdentity{Issuer: identity.Issuer, Subject: identity.Subject}
+				if err = tx.Model(&existing).Updates(claim).Error; err != nil {
+					return err
+				}
+			}
+			user = models.User{}
+			return tx.Preload("MFADevices", "is_verified = ?", true).
+				Where("id = ?", existing.UserID).First(&user).Error
+		}
+
+		var sameEmail int64
+		if err = tx.Model(&models.User{}).
+			Where("email = ?", models.NormalizeEmail(user.Email)).
+			Count(&sameEmail).Error; err != nil {
+			return err
+		}
+		if sameEmail > 0 {
+			return apierrors.New(http.StatusConflict, apierrors.CodeAccountExistsOtherProvider)
+		}
+
+		user.Role = models.RoleUser
+		if err = CreateUserWithInvites(logger, tx, &user); err != nil {
+			return err
+		}
+		identity.UserID = user.ID
+		return tx.Create(&identity).Error
+	})
+	return user, err
+}
+
+func findIdentity(tx *gorm.DB, identity models.UserIdentity, email string) (models.UserIdentity, bool, error) {
+	var existing models.UserIdentity
+	result := tx.Where("provider_key = ? AND issuer = ? AND subject = ?",
+		identity.ProviderKey, identity.Issuer, identity.Subject).
+		Find(&existing)
+	if result.Error != nil || result.RowsAffected > 0 {
+		return existing, result.RowsAffected > 0, result.Error
 	}
 
-	var user models.User
-	result := tx.Where("email = ? AND provider_type = ? AND provider_key = ?",
-		models.NormalizeEmail(email), providerType, providerKey).
-		Find(&user)
-	if result.Error != nil {
-		return models.User{}, false, result.Error
-	}
-	return user, result.RowsAffected > 0, nil
+	// Accounts created before identities were stored have no subject until their next login.
+	result = tx.Where(`provider_key = ? AND subject IS NULL
+AND user_id IN (SELECT id FROM users WHERE email = ? AND deleted_at IS NULL)`,
+		identity.ProviderKey, models.NormalizeEmail(email)).
+		Find(&existing)
+	return existing, result.RowsAffected > 0, result.Error
 }
 
 func CreateUserWithInvites(

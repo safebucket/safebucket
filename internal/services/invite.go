@@ -122,11 +122,7 @@ func (s InviteService) createUserFromInvite(
 	password string,
 	inviteID uuid.UUID,
 ) (handlers.AuthFlowResult, error) {
-	newUser := models.User{
-		Email:        invite.Email,
-		ProviderType: models.LocalProviderType,
-		ProviderKey:  string(models.LocalProviderType),
-	}
+	newUser := models.User{Email: invite.Email}
 
 	result := s.DB.Where("email = ?", newUser.Email).First(&newUser)
 	if result.RowsAffected > 0 {
@@ -182,14 +178,19 @@ func (s InviteService) createUserFromInvite(
 		)
 	}
 
-	tokens, err := session.Start(logger, s.AuthConfig, s.Cache, &newUser)
+	tokens, err := session.Start(logger, s.AuthConfig, s.Cache, &newUser, string(models.LocalProviderType))
 	if err != nil {
 		return handlers.AuthFlowResult{}, err
 	}
 
 	return handlers.AuthFlowResult{
-		Status:  http.StatusNoContent,
-		Cookies: handlers.BuildAuthCookies(isSecure, tokens.AccessToken, tokens.RefreshToken, newUser.ProviderKey),
+		Status: http.StatusNoContent,
+		Cookies: handlers.BuildAuthCookies(
+			isSecure,
+			tokens.AccessToken,
+			tokens.RefreshToken,
+			string(models.LocalProviderType),
+		),
 	}, nil
 }
 

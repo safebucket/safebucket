@@ -45,12 +45,10 @@ func (s AdminUserService) CreateUser(
 	body models.UserCreateBody,
 ) (models.User, error) {
 	newUser := models.User{
-		FirstName:    body.FirstName,
-		LastName:     body.LastName,
-		Email:        body.Email,
-		ProviderType: models.LocalProviderType,
-		ProviderKey:  string(models.LocalProviderType),
-		Role:         models.RoleUser,
+		FirstName: body.FirstName,
+		LastName:  body.LastName,
+		Email:     body.Email,
+		Role:      models.RoleUser,
 	}
 
 	result := s.DB.Where("email = ?", newUser.Email).Find(&newUser)
@@ -82,6 +80,7 @@ func (s AdminUserService) CreateUser(
 			return models.User{}, apierrors.New(http.StatusInternalServerError, apierrors.CodeInternalServerError)
 		}
 
+		newUser.ProviderType = models.LocalProviderType
 		return newUser, nil
 	}
 	return models.User{}, apierrors.New(http.StatusConflict, apierrors.CodeUserAlreadyExists)
@@ -89,7 +88,7 @@ func (s AdminUserService) CreateUser(
 
 func (s AdminUserService) GetUserList(logger *zap.Logger, _ models.UserClaims, _ uuid.UUIDs) []models.UserListItem {
 	var users []models.User
-	s.DB.Find(&users)
+	s.DB.Preload("Identities").Find(&users)
 
 	enabled, err := sql.VerifiedMFAUserIDs(s.DB)
 	if err != nil {
@@ -103,8 +102,7 @@ func (s AdminUserService) GetUserList(logger *zap.Logger, _ models.UserClaims, _
 			FirstName:    user.FirstName,
 			LastName:     user.LastName,
 			Email:        user.Email,
-			ProviderType: user.ProviderType,
-			ProviderKey:  user.ProviderKey,
+			ProviderType: user.Provider(),
 			Role:         user.Role,
 			CreatedAt:    user.CreatedAt,
 			UpdatedAt:    user.UpdatedAt,
@@ -154,6 +152,16 @@ func (s AdminUserService) DeleteUser(logger *zap.Logger, user models.UserClaims,
 		if result.Error != nil {
 			logger.Error(
 				"Failed to delete user challenges",
+				zap.Error(result.Error),
+				zap.String("user_id", userID.String()),
+			)
+			return result.Error
+		}
+
+		result = tx.Where("user_id = ?", userID).Delete(&models.UserIdentity{})
+		if result.Error != nil {
+			logger.Error(
+				"Failed to delete user identities",
 				zap.Error(result.Error),
 				zap.String("user_id", userID.String()),
 			)

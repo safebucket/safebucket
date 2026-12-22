@@ -30,7 +30,7 @@ func localMFARequiredProviders() configuration.Providers {
 }
 
 func generateRestrictedToken(secret string, user *models.User, audience string, mfaVerified bool) (string, error) {
-	return helpers.NewRestrictedAccessToken(secret, user, audience, mfaVerified, nil)
+	return helpers.NewRestrictedAccessToken(secret, user, string(models.LocalProviderType), audience, mfaVerified, nil)
 }
 
 func generateFullAccessToken(user *models.User) (string, error) {
@@ -51,10 +51,9 @@ func newGormWithMock(t *testing.T) (*gorm.DB, sqlmock.Sqlmock, *sql.DB) {
 func TestMFAValidate_MFAEnforcement(t *testing.T) {
 	t.Run("should require MFA setup for local user without MFA when the provider enforces it", func(t *testing.T) {
 		testUser := &models.User{
-			ID:           uuid.New(),
-			Email:        "test@example.com",
-			Role:         models.RoleUser,
-			ProviderType: models.LocalProviderType,
+			ID:    uuid.New(),
+			Email: "test@example.com",
+			Role:  models.RoleUser,
 		}
 
 		token, err := generateFullAccessToken(testUser)
@@ -87,10 +86,9 @@ func TestMFAValidate_MFAEnforcement(t *testing.T) {
 
 	t.Run("should allow user whose token already verified MFA", func(t *testing.T) {
 		testUser := &models.User{
-			ID:           uuid.New(),
-			Email:        "test@example.com",
-			Role:         models.RoleUser,
-			ProviderType: models.LocalProviderType,
+			ID:    uuid.New(),
+			Email: "test@example.com",
+			Role:  models.RoleUser,
 			MFADevices: []models.MFADevice{
 				{ID: uuid.New(), IsVerified: true}, // User has verified MFA device
 			},
@@ -123,10 +121,9 @@ func TestMFAValidate_MFAEnforcement(t *testing.T) {
 
 	t.Run("should not require MFA when no provider enforcement and no enrolled device", func(t *testing.T) {
 		testUser := &models.User{
-			ID:           uuid.New(),
-			Email:        "test@example.com",
-			Role:         models.RoleUser,
-			ProviderType: models.LocalProviderType,
+			ID:    uuid.New(),
+			Email: "test@example.com",
+			Role:  models.RoleUser,
 		}
 
 		token, err := generateFullAccessToken(testUser)
@@ -157,10 +154,9 @@ func TestMFAValidate_MFAEnforcement(t *testing.T) {
 
 func TestMFAValidate_RestrictedTokensSkipMFAEnforcement(t *testing.T) {
 	testUser := &models.User{
-		ID:           uuid.New(),
-		Email:        "test@example.com",
-		Role:         models.RoleUser,
-		ProviderType: models.LocalProviderType,
+		ID:    uuid.New(),
+		Email: "test@example.com",
+		Role:  models.RoleUser,
 	}
 
 	t.Run("should skip MFA enforcement for restricted tokens (handled by AudienceValidate)", func(t *testing.T) {
@@ -226,10 +222,9 @@ func TestMFAValidate_AuthExcluded(t *testing.T) {
 func TestMFAValidate_NonLocalNoRequirement(t *testing.T) {
 	t.Run("should allow a non-local user when the provider does not require MFA", func(t *testing.T) {
 		testUser := &models.User{
-			ID:           uuid.New(),
-			Email:        "oauth@example.com",
-			Role:         models.RoleUser,
-			ProviderType: models.OIDCProviderType,
+			ID:    uuid.New(),
+			Email: "oauth@example.com",
+			Role:  models.RoleUser,
 		}
 
 		token, err := helpers.NewAccessToken(mfaTestJWTSecret, testUser, "google", "")
@@ -265,10 +260,9 @@ func TestMFAValidate_OIDCProviderRequiresMFA(t *testing.T) {
 	newReq := func(t *testing.T, providerKey string) *http.Request {
 		t.Helper()
 		testUser := &models.User{
-			ID:           uuid.New(),
-			Email:        "oidc@example.com",
-			Role:         models.RoleUser,
-			ProviderType: models.OIDCProviderType,
+			ID:    uuid.New(),
+			Email: "oidc@example.com",
+			Role:  models.RoleUser,
 		}
 		token, err := helpers.NewAccessToken(mfaTestJWTSecret, testUser, providerKey, "")
 		require.NoError(t, err)
@@ -346,10 +340,9 @@ func TestMFAValidate_TokenUserStateMismatch(t *testing.T) {
 		defer func(db *sql.DB) { _ = db.Close() }(db)
 
 		testUser := &models.User{
-			ID:           uuid.New(),
-			Email:        "test@example.com",
-			Role:         models.RoleUser,
-			ProviderType: models.LocalProviderType,
+			ID:    uuid.New(),
+			Email: "test@example.com",
+			Role:  models.RoleUser,
 		}
 
 		token, err := generateFullAccessToken(testUser)
@@ -383,10 +376,9 @@ func TestMFAValidate_TokenUserStateMismatch(t *testing.T) {
 
 	t.Run("should allow when claims MFA is true even if devices were removed", func(t *testing.T) {
 		testUser := &models.User{
-			ID:           uuid.New(),
-			Email:        "test@example.com",
-			Role:         models.RoleUser,
-			ProviderType: models.LocalProviderType,
+			ID:    uuid.New(),
+			Email: "test@example.com",
+			Role:  models.RoleUser,
 			MFADevices: []models.MFADevice{
 				{ID: uuid.New(), IsVerified: true},
 			},
@@ -421,10 +413,9 @@ func TestMFAValidate_TokenUserStateMismatch(t *testing.T) {
 func TestMFAValidate_ProviderTypeMismatch(t *testing.T) {
 	t.Run("should handle OAuth provider with local provider type claim", func(t *testing.T) {
 		testUser := &models.User{
-			ID:           uuid.New(),
-			Email:        "test@example.com",
-			Role:         models.RoleUser,
-			ProviderType: models.OIDCProviderType,
+			ID:    uuid.New(),
+			Email: "test@example.com",
+			Role:  models.RoleUser,
 		}
 
 		token, err := helpers.NewAccessToken(mfaTestJWTSecret, testUser, "google", "")
@@ -454,10 +445,9 @@ func TestMFAValidate_ProviderTypeMismatch(t *testing.T) {
 func TestMFAValidate_CrossFlowTokenAccess(t *testing.T) {
 	t.Run("password reset token accessing non-MFA-enforced route should pass MFAValidate", func(t *testing.T) {
 		testUser := &models.User{
-			ID:           uuid.New(),
-			Email:        "test@example.com",
-			Role:         models.RoleUser,
-			ProviderType: models.LocalProviderType,
+			ID:    uuid.New(),
+			Email: "test@example.com",
+			Role:  models.RoleUser,
 		}
 
 		token, err := generateRestrictedToken(mfaTestJWTSecret, testUser, configuration.AudienceMFAReset, false)
@@ -567,10 +557,9 @@ func TestMFAValidate_BypassPath(t *testing.T) {
 
 	t.Run("should allow user without MFA on bypass path", func(t *testing.T) {
 		testUser := &models.User{
-			ID:           uuid.New(),
-			Email:        "test@example.com",
-			Role:         models.RoleUser,
-			ProviderType: models.LocalProviderType,
+			ID:    uuid.New(),
+			Email: "test@example.com",
+			Role:  models.RoleUser,
 		}
 
 		token, err := generateFullAccessToken(testUser)
@@ -600,10 +589,9 @@ func TestMFAValidate_BypassPath(t *testing.T) {
 
 	t.Run("should block user without MFA on non-bypass path", func(t *testing.T) {
 		testUser := &models.User{
-			ID:           uuid.New(),
-			Email:        "test@example.com",
-			Role:         models.RoleUser,
-			ProviderType: models.LocalProviderType,
+			ID:    uuid.New(),
+			Email: "test@example.com",
+			Role:  models.RoleUser,
 		}
 
 		token, err := generateFullAccessToken(testUser)
@@ -630,10 +618,9 @@ func TestMFAValidate_BypassPath(t *testing.T) {
 
 	t.Run("should block user without MFA on bypass path with wrong method", func(t *testing.T) {
 		testUser := &models.User{
-			ID:           uuid.New(),
-			Email:        "test@example.com",
-			Role:         models.RoleUser,
-			ProviderType: models.LocalProviderType,
+			ID:    uuid.New(),
+			Email: "test@example.com",
+			Role:  models.RoleUser,
 		}
 
 		token, err := generateFullAccessToken(testUser)
@@ -665,10 +652,9 @@ func TestMFAValidate_EnrollmentCheck(t *testing.T) {
 		defer func(db *sql.DB) { _ = db.Close() }(db)
 
 		testUser := &models.User{
-			ID:           uuid.New(),
-			Email:        "test@example.com",
-			Role:         models.RoleUser,
-			ProviderType: models.LocalProviderType,
+			ID:    uuid.New(),
+			Email: "test@example.com",
+			Role:  models.RoleUser,
 		}
 
 		token, err := generateFullAccessToken(testUser)
@@ -704,10 +690,9 @@ func TestMFAValidate_EnrollmentCheck(t *testing.T) {
 		defer func(db *sql.DB) { _ = db.Close() }(db)
 
 		testUser := &models.User{
-			ID:           uuid.New(),
-			Email:        "test@example.com",
-			Role:         models.RoleUser,
-			ProviderType: models.LocalProviderType,
+			ID:    uuid.New(),
+			Email: "test@example.com",
+			Role:  models.RoleUser,
 		}
 
 		token, err := generateFullAccessToken(testUser)
@@ -744,10 +729,9 @@ func TestMFAValidate_EnrollmentCheck(t *testing.T) {
 		defer func(db *sql.DB) { _ = db.Close() }(db)
 
 		testUser := &models.User{
-			ID:           uuid.New(),
-			Email:        "oauth@example.com",
-			Role:         models.RoleUser,
-			ProviderType: models.OIDCProviderType,
+			ID:    uuid.New(),
+			Email: "oauth@example.com",
+			Role:  models.RoleUser,
 		}
 
 		token, err := helpers.NewAccessToken(mfaTestJWTSecret, testUser, "google", "")
@@ -783,10 +767,9 @@ func TestMFAValidate_EnrollmentCheck(t *testing.T) {
 		defer func(db *sql.DB) { _ = db.Close() }(db)
 
 		testUser := &models.User{
-			ID:           uuid.New(),
-			Email:        "test@example.com",
-			Role:         models.RoleUser,
-			ProviderType: models.LocalProviderType,
+			ID:    uuid.New(),
+			Email: "test@example.com",
+			Role:  models.RoleUser,
 			MFADevices: []models.MFADevice{
 				{ID: uuid.New(), IsVerified: true},
 			},
@@ -822,10 +805,9 @@ func TestMFAValidate_EnrollmentCheck(t *testing.T) {
 		defer func(db *sql.DB) { _ = db.Close() }(db)
 
 		testUser := &models.User{
-			ID:           uuid.New(),
-			Email:        "test@example.com",
-			Role:         models.RoleUser,
-			ProviderType: models.LocalProviderType,
+			ID:    uuid.New(),
+			Email: "test@example.com",
+			Role:  models.RoleUser,
 		}
 
 		token, err := generateFullAccessToken(testUser)

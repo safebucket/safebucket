@@ -44,6 +44,12 @@ func expectOutboxInsert(mock sqlmock.Sqlmock) {
 		WillReturnRows(sqlmock.NewRows([]string{"id"}).AddRow(uuid.New()))
 }
 
+var mfaTestProviders = configuration.Providers{
+	string(models.LocalProviderType): {Type: models.LocalProviderType},
+	"google":                         {Type: models.OIDCProviderType},
+	"directory":                      {Type: models.LDAPProviderType},
+}
+
 func TestVerifyDevice_Security_PrivilegeEscalation(t *testing.T) {
 	jwtSecret := "test-secret"
 	config := models.AuthConfig{
@@ -72,10 +78,11 @@ func TestVerifyDevice_Security_PrivilegeEscalation(t *testing.T) {
 		challengeID := uuid.New()
 
 		claims := models.UserClaims{
-			UserID:           userID,
-			RegisteredClaims: jwt.RegisteredClaims{Audience: jwt.ClaimStrings{configuration.AudienceMFAReset}},
-			MFA:              false,
-			ChallengeID:      &challengeID,
+			UserID:      userID,
+			Provider:    string(models.LocalProviderType),
+			Audience:    jwt.ClaimStrings{configuration.AudienceMFAReset},
+			MFA:         false,
+			ChallengeID: &challengeID,
 		}
 
 		encryptedSecret, _ := helpers.EncryptSecret("JBSWY3DPEHPK3PXP", []byte(config.MFAEncryptionKey))
@@ -86,8 +93,8 @@ func TestVerifyDevice_Security_PrivilegeEscalation(t *testing.T) {
 
 		mock.ExpectBegin()
 
-		userRow := sqlmock.NewRows([]string{"id", "email", "provider_type", "hashed_password"}).
-			AddRow(userID, "test@example.com", models.LocalProviderType, "hash")
+		userRow := sqlmock.NewRows([]string{"id", "email", "hashed_password"}).
+			AddRow(userID, "test@example.com", "hash")
 		mock.ExpectQuery(regexp.QuoteMeta(`SELECT * FROM "users"`)).
 			WithArgs(userID, 1).
 			WillReturnRows(userRow)
@@ -102,8 +109,8 @@ func TestVerifyDevice_Security_PrivilegeEscalation(t *testing.T) {
 
 		mock.ExpectCommit()
 
-		userRowReload := sqlmock.NewRows([]string{"id", "email", "provider_type", "hashed_password"}).
-			AddRow(userID, "test@example.com", models.LocalProviderType, "hash")
+		userRowReload := sqlmock.NewRows([]string{"id", "email", "hashed_password"}).
+			AddRow(userID, "test@example.com", "hash")
 		mock.ExpectQuery(regexp.QuoteMeta(`SELECT * FROM "users"`)).
 			WithArgs(userID, 1).
 			WillReturnRows(userRowReload)
@@ -175,20 +182,22 @@ func TestAddDevice_RestrictedToken_FirstDevice(t *testing.T) {
 				DB:         gormDB,
 				Cache:      &MockCache{},
 				AuthConfig: config,
+				Providers:  mfaTestProviders,
 			}
 
 			userID := uuid.New()
 			challengeID := uuid.New()
 
 			claims := models.UserClaims{
-				UserID:           userID,
-				RegisteredClaims: jwt.RegisteredClaims{Audience: jwt.ClaimStrings{tc.audience}},
-				MFA:              false,
-				ChallengeID:      &challengeID,
+				UserID:      userID,
+				Provider:    string(models.LocalProviderType),
+				Audience:    jwt.ClaimStrings{tc.audience},
+				MFA:         false,
+				ChallengeID: &challengeID,
 			}
 
-			userRow := sqlmock.NewRows([]string{"id", "email", "provider_type", "hashed_password"}).
-				AddRow(userID, "test@example.com", models.LocalProviderType, "hash")
+			userRow := sqlmock.NewRows([]string{"id", "email", "hashed_password"}).
+				AddRow(userID, "test@example.com", "hash")
 			mock.ExpectQuery(regexp.QuoteMeta(`SELECT * FROM "users"`)).
 				WithArgs(userID, 1).
 				WillReturnRows(userRow)
@@ -251,17 +260,19 @@ func TestAddDevice_RestrictedToken_SecondDevice_ShouldFail(t *testing.T) {
 			DB:         gormDB,
 			Cache:      &MockCache{},
 			AuthConfig: config,
+			Providers:  mfaTestProviders,
 		}
 
 		userID := uuid.New()
 		claims := models.UserClaims{
-			UserID:           userID,
-			RegisteredClaims: jwt.RegisteredClaims{Audience: jwt.ClaimStrings{configuration.AudienceMFALogin}},
-			MFA:              false,
+			UserID:   userID,
+			Provider: string(models.LocalProviderType),
+			Audience: jwt.ClaimStrings{configuration.AudienceMFALogin},
+			MFA:      false,
 		}
 
-		userRow := sqlmock.NewRows([]string{"id", "email", "provider_type"}).
-			AddRow(userID, "test@example.com", models.LocalProviderType)
+		userRow := sqlmock.NewRows([]string{"id", "email"}).
+			AddRow(userID, "test@example.com")
 		mock.ExpectQuery(regexp.QuoteMeta(`SELECT * FROM "users"`)).
 			WithArgs(userID, 1).
 			WillReturnRows(userRow)
@@ -311,17 +322,19 @@ func TestAddDevice_RestrictedToken_WithUnverifiedDevices(t *testing.T) {
 			DB:         gormDB,
 			Cache:      &MockCache{},
 			AuthConfig: config,
+			Providers:  mfaTestProviders,
 		}
 
 		userID := uuid.New()
 		claims := models.UserClaims{
-			UserID:           userID,
-			RegisteredClaims: jwt.RegisteredClaims{Audience: jwt.ClaimStrings{configuration.AudienceMFALogin}},
-			MFA:              false,
+			UserID:   userID,
+			Provider: string(models.LocalProviderType),
+			Audience: jwt.ClaimStrings{configuration.AudienceMFALogin},
+			MFA:      false,
 		}
 
-		userRow := sqlmock.NewRows([]string{"id", "email", "provider_type"}).
-			AddRow(userID, "test@example.com", models.LocalProviderType)
+		userRow := sqlmock.NewRows([]string{"id", "email"}).
+			AddRow(userID, "test@example.com")
 		mock.ExpectQuery(regexp.QuoteMeta(`SELECT * FROM "users"`)).
 			WithArgs(userID, 1).
 			WillReturnRows(userRow)
@@ -381,17 +394,19 @@ func TestAddDevice_FullAccessToken_RequiresPassword(t *testing.T) {
 			DB:         gormDB,
 			Cache:      &MockCache{},
 			AuthConfig: config,
+			Providers:  mfaTestProviders,
 		}
 
 		userID := uuid.New()
 		claims := models.UserClaims{
-			UserID:           userID,
-			RegisteredClaims: jwt.RegisteredClaims{Audience: jwt.ClaimStrings{configuration.AudienceAccessToken}},
-			MFA:              true,
+			UserID:   userID,
+			Provider: string(models.LocalProviderType),
+			Audience: jwt.ClaimStrings{configuration.AudienceAccessToken},
+			MFA:      true,
 		}
 
-		userRow := sqlmock.NewRows([]string{"id", "email", "provider_type"}).
-			AddRow(userID, "test@example.com", models.LocalProviderType)
+		userRow := sqlmock.NewRows([]string{"id", "email"}).
+			AddRow(userID, "test@example.com")
 		mock.ExpectQuery(regexp.QuoteMeta(`SELECT * FROM "users"`)).
 			WithArgs(userID, 1).
 			WillReturnRows(userRow)
@@ -428,19 +443,21 @@ func TestAddDevice_FullAccessToken_RequiresPassword(t *testing.T) {
 			DB:         gormDB,
 			Cache:      &MockCache{},
 			AuthConfig: config,
+			Providers:  mfaTestProviders,
 		}
 
 		userID := uuid.New()
 		claims := models.UserClaims{
-			UserID:           userID,
-			RegisteredClaims: jwt.RegisteredClaims{Audience: jwt.ClaimStrings{configuration.AudienceAccessToken}},
-			MFA:              true,
+			UserID:   userID,
+			Provider: string(models.LocalProviderType),
+			Audience: jwt.ClaimStrings{configuration.AudienceAccessToken},
+			MFA:      true,
 		}
 
 		hashedPassword, _ := helpers.CreateHash("correct-password")
 
-		userRow := sqlmock.NewRows([]string{"id", "email", "provider_type", "hashed_password"}).
-			AddRow(userID, "test@example.com", models.LocalProviderType, hashedPassword)
+		userRow := sqlmock.NewRows([]string{"id", "email", "hashed_password"}).
+			AddRow(userID, "test@example.com", hashedPassword)
 		mock.ExpectQuery(regexp.QuoteMeta(`SELECT * FROM "users"`)).
 			WithArgs(userID, 1).
 			WillReturnRows(userRow)
@@ -477,19 +494,21 @@ func TestAddDevice_FullAccessToken_RequiresPassword(t *testing.T) {
 			DB:         gormDB,
 			Cache:      &MockCache{},
 			AuthConfig: config,
+			Providers:  mfaTestProviders,
 		}
 
 		userID := uuid.New()
 		claims := models.UserClaims{
-			UserID:           userID,
-			RegisteredClaims: jwt.RegisteredClaims{Audience: jwt.ClaimStrings{configuration.AudienceAccessToken}},
-			MFA:              true,
+			UserID:   userID,
+			Provider: string(models.LocalProviderType),
+			Audience: jwt.ClaimStrings{configuration.AudienceAccessToken},
+			MFA:      true,
 		}
 
 		hashedPassword, _ := helpers.CreateHash("correct-password")
 
-		userRow := sqlmock.NewRows([]string{"id", "email", "provider_type", "hashed_password"}).
-			AddRow(userID, "test@example.com", models.LocalProviderType, hashedPassword)
+		userRow := sqlmock.NewRows([]string{"id", "email", "hashed_password"}).
+			AddRow(userID, "test@example.com", hashedPassword)
 		mock.ExpectQuery(regexp.QuoteMeta(`SELECT * FROM "users"`)).
 			WithArgs(userID, 1).
 			WillReturnRows(userRow)
@@ -546,13 +565,15 @@ func TestAddDevice_EdgeCases(t *testing.T) {
 			DB:         gormDB,
 			Cache:      &MockCache{},
 			AuthConfig: config,
+			Providers:  mfaTestProviders,
 		}
 
 		userID := uuid.New()
 		claims := models.UserClaims{
-			UserID:           userID,
-			RegisteredClaims: jwt.RegisteredClaims{Audience: jwt.ClaimStrings{configuration.AudienceAccessToken}},
-			MFA:              false,
+			UserID:   userID,
+			Provider: string(models.LocalProviderType),
+			Audience: jwt.ClaimStrings{configuration.AudienceAccessToken},
+			MFA:      false,
 		}
 
 		mock.ExpectQuery(regexp.QuoteMeta(`SELECT * FROM "users"`)).
@@ -587,17 +608,19 @@ func TestAddDevice_EdgeCases(t *testing.T) {
 			DB:         gormDB,
 			Cache:      &MockCache{},
 			AuthConfig: config,
+			Providers:  mfaTestProviders,
 		}
 
 		userID := uuid.New()
 		claims := models.UserClaims{
-			UserID:           userID,
-			RegisteredClaims: jwt.RegisteredClaims{Audience: jwt.ClaimStrings{configuration.AudienceAccessToken}},
-			MFA:              true,
+			UserID:   userID,
+			Provider: string(models.LocalProviderType),
+			Audience: jwt.ClaimStrings{configuration.AudienceAccessToken},
+			MFA:      true,
 		}
 
-		userRow := sqlmock.NewRows([]string{"id", "email", "provider_type"}).
-			AddRow(userID, "test@example.com", models.LocalProviderType)
+		userRow := sqlmock.NewRows([]string{"id", "email"}).
+			AddRow(userID, "test@example.com")
 		mock.ExpectQuery(regexp.QuoteMeta(`SELECT * FROM "users"`)).
 			WithArgs(userID, 1).
 			WillReturnRows(userRow)
@@ -634,17 +657,19 @@ func TestAddDevice_EdgeCases(t *testing.T) {
 			DB:         gormDB,
 			Cache:      &MockCache{},
 			AuthConfig: config,
+			Providers:  mfaTestProviders,
 		}
 
 		userID := uuid.New()
 		claims := models.UserClaims{
-			UserID:           userID,
-			RegisteredClaims: jwt.RegisteredClaims{Audience: jwt.ClaimStrings{configuration.AudienceMFALogin}},
-			MFA:              false,
+			UserID:   userID,
+			Provider: string(models.LocalProviderType),
+			Audience: jwt.ClaimStrings{configuration.AudienceMFALogin},
+			MFA:      false,
 		}
 
-		userRow := sqlmock.NewRows([]string{"id", "email", "provider_type"}).
-			AddRow(userID, "test@example.com", models.LocalProviderType)
+		userRow := sqlmock.NewRows([]string{"id", "email"}).
+			AddRow(userID, "test@example.com")
 		mock.ExpectQuery(regexp.QuoteMeta(`SELECT * FROM "users"`)).
 			WithArgs(userID, 1).
 			WillReturnRows(userRow)
@@ -691,17 +716,19 @@ func TestAddDevice_EdgeCases(t *testing.T) {
 			DB:         gormDB,
 			Cache:      &MockCache{},
 			AuthConfig: config,
+			Providers:  mfaTestProviders,
 		}
 
 		userID := uuid.New()
 		claims := models.UserClaims{
-			UserID:           userID,
-			RegisteredClaims: jwt.RegisteredClaims{Audience: jwt.ClaimStrings{configuration.AudienceAccessToken}},
-			MFA:              false,
+			UserID:   userID,
+			Provider: "google",
+			Audience: jwt.ClaimStrings{configuration.AudienceAccessToken},
+			MFA:      false,
 		}
 
-		userRow := sqlmock.NewRows([]string{"id", "email", "provider_type"}).
-			AddRow(userID, "oidc@example.com", models.OIDCProviderType)
+		userRow := sqlmock.NewRows([]string{"id", "email"}).
+			AddRow(userID, "oidc@example.com")
 		mock.ExpectQuery(regexp.QuoteMeta(`SELECT * FROM "users"`)).
 			WithArgs(userID, 1).
 			WillReturnRows(userRow)
@@ -753,17 +780,19 @@ func TestAddDevice_EdgeCases(t *testing.T) {
 			DB:         gormDB,
 			Cache:      &MockCache{},
 			AuthConfig: config,
+			Providers:  mfaTestProviders,
 		}
 
 		userID := uuid.New()
 		claims := models.UserClaims{
-			UserID:           userID,
-			RegisteredClaims: jwt.RegisteredClaims{Audience: jwt.ClaimStrings{configuration.AudienceAccessToken}},
-			MFA:              true,
+			UserID:   userID,
+			Provider: "directory",
+			Audience: jwt.ClaimStrings{configuration.AudienceAccessToken},
+			MFA:      true,
 		}
 
-		userRow := sqlmock.NewRows([]string{"id", "email", "provider_type", "provider_key"}).
-			AddRow(userID, "jdoe@example.org", models.LDAPProviderType, "corp")
+		userRow := sqlmock.NewRows([]string{"id", "email"}).
+			AddRow(userID, "jdoe@example.org")
 		mock.ExpectQuery(regexp.QuoteMeta(`SELECT * FROM "users"`)).
 			WithArgs(userID, 1).
 			WillReturnRows(userRow)
@@ -809,21 +838,23 @@ func TestRemoveDevice_OIDCStepUp(t *testing.T) {
 			DB:         gormDB,
 			Cache:      &MockCache{},
 			AuthConfig: config,
+			Providers:  mfaTestProviders,
 		}
 		return service, mock, uuid.New()
 	}
 
 	claimsFor := func(userID uuid.UUID) models.UserClaims {
 		return models.UserClaims{
-			UserID:           userID,
-			RegisteredClaims: jwt.RegisteredClaims{Audience: jwt.ClaimStrings{configuration.AudienceAccessToken}},
-			MFA:              true,
+			UserID:   userID,
+			Provider: "google",
+			Audience: jwt.ClaimStrings{configuration.AudienceAccessToken},
+			MFA:      true,
 		}
 	}
 
-	expectUser := func(mock sqlmock.Sqlmock, userID uuid.UUID, providerType models.ProviderType, key string) {
-		userRow := sqlmock.NewRows([]string{"id", "email", "provider_type", "provider_key"}).
-			AddRow(userID, "user@example.com", providerType, key)
+	expectUser := func(mock sqlmock.Sqlmock, userID uuid.UUID) {
+		userRow := sqlmock.NewRows([]string{"id", "email"}).
+			AddRow(userID, "user@example.com")
 		mock.ExpectQuery(regexp.QuoteMeta(`SELECT * FROM "users"`)).
 			WithArgs(userID, 1).
 			WillReturnRows(userRow)
@@ -841,7 +872,7 @@ func TestRemoveDevice_OIDCStepUp(t *testing.T) {
 		service, mock, userID := newOIDCService(t)
 		deviceID := uuid.New()
 
-		expectUser(mock, userID, models.OIDCProviderType, "google")
+		expectUser(mock, userID)
 		expectDeviceRead(mock, deviceID, userID, true)
 
 		err := service.RemoveDevice(zap.NewNop(), claimsFor(userID), uuid.UUIDs{deviceID},
@@ -855,7 +886,7 @@ func TestRemoveDevice_OIDCStepUp(t *testing.T) {
 		service, mock, userID := newOIDCService(t)
 		deviceID := uuid.New()
 
-		expectUser(mock, userID, models.OIDCProviderType, "google")
+		expectUser(mock, userID)
 		expectDeviceRead(mock, deviceID, userID, true)
 
 		encryptedSecret, err := helpers.EncryptSecret("JBSWY3DPEHPK3PXP", []byte(config.MFAEncryptionKey))
@@ -880,7 +911,7 @@ func TestRemoveDevice_OIDCStepUp(t *testing.T) {
 		service, mock, userID := newOIDCService(t)
 		deviceID := uuid.New()
 
-		expectUser(mock, userID, models.OIDCProviderType, "google")
+		expectUser(mock, userID)
 		expectDeviceRead(mock, deviceID, userID, false)
 
 		mock.ExpectBegin()
@@ -903,7 +934,7 @@ func TestRemoveDevice_OIDCStepUp(t *testing.T) {
 		service, mock, userID := newOIDCService(t)
 		deviceID := uuid.New()
 
-		expectUser(mock, userID, models.LocalProviderType, "local")
+		expectUser(mock, userID)
 		expectDeviceRead(mock, deviceID, userID, false)
 
 		mock.ExpectBegin()
@@ -926,7 +957,7 @@ func TestRemoveDevice_OIDCStepUp(t *testing.T) {
 		service, mock, userID := newOIDCService(t)
 		deviceID := uuid.New()
 
-		expectUser(mock, userID, models.OIDCProviderType, "google")
+		expectUser(mock, userID)
 		expectDeviceRead(mock, deviceID, userID, false)
 
 		mock.ExpectBegin()
@@ -962,21 +993,23 @@ func TestAddDevice_OIDCStepUp(t *testing.T) {
 			DB:         gormDB,
 			Cache:      &MockCache{},
 			AuthConfig: config,
+			Providers:  mfaTestProviders,
 		}
 		return service, mock, uuid.New()
 	}
 
 	appClaims := func(userID uuid.UUID) models.UserClaims {
 		return models.UserClaims{
-			UserID:           userID,
-			RegisteredClaims: jwt.RegisteredClaims{Audience: jwt.ClaimStrings{configuration.AudienceAccessToken}},
-			MFA:              true,
+			UserID:   userID,
+			Provider: "google",
+			Audience: jwt.ClaimStrings{configuration.AudienceAccessToken},
+			MFA:      true,
 		}
 	}
 
 	expectUserAndCounts := func(mock sqlmock.Sqlmock, userID uuid.UUID) {
-		userRow := sqlmock.NewRows([]string{"id", "email", "provider_type", "provider_key"}).
-			AddRow(userID, "oidc@example.com", models.OIDCProviderType, "google")
+		userRow := sqlmock.NewRows([]string{"id", "email"}).
+			AddRow(userID, "oidc@example.com")
 		mock.ExpectQuery(regexp.QuoteMeta(`SELECT * FROM "users"`)).
 			WithArgs(userID, 1).
 			WillReturnRows(userRow)

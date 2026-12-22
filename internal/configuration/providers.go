@@ -17,6 +17,7 @@ type Provider struct {
 	Name                 string
 	Type                 models.ProviderType
 	Domains              []string
+	Issuer               string
 	Provider             *oidc.Provider
 	Verifier             *oidc.IDTokenVerifier
 	OauthConfig          oauth2.Config
@@ -48,7 +49,7 @@ func LoadProviders(
 			if countLocalProviders > 0 {
 				zap.L().Fatal("Only one local auth provider can be configured.")
 			}
-			providers[name] = Provider{
+			providers[string(models.LocalProviderType)] = Provider{
 				Name:           string(providerCfg.Type),
 				Type:           providerCfg.Type,
 				Order:          idx,
@@ -101,6 +102,7 @@ func LoadProviders(
 				Name:                 providerCfg.Name,
 				Type:                 providerCfg.Type,
 				Domains:              providerCfg.Domains,
+				Issuer:               providerCfg.OIDC.Issuer,
 				Provider:             provider,
 				Verifier:             verifier,
 				OauthConfig:          oauthConfig,

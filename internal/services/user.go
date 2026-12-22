@@ -55,10 +55,11 @@ func (s UserService) GetUser(
 	ids uuid.UUIDs,
 ) (models.User, error) {
 	var user models.User
-	result := s.DB.Where("id = ?", ids[0]).First(&user)
+	result := s.DB.Preload("Identities").Where("id = ?", ids[0]).First(&user)
 	if result.RowsAffected == 0 {
 		return user, apierrors.New(http.StatusNotFound, apierrors.CodeUserNotFound)
 	}
+	user.ProviderType = user.Provider()
 	return user, nil
 }
 
@@ -80,7 +81,7 @@ func (s UserService) UpdateUser(
 		if err != nil {
 			return err
 		}
-		if loaded.ProviderType != models.LocalProviderType {
+		if !loaded.HasLocalPassword() {
 			return apierrors.New(http.StatusForbidden, apierrors.CodePasswordChangeNotAllowed)
 		}
 		user = loaded

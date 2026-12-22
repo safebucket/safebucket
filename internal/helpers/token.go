@@ -305,13 +305,14 @@ func GenerateSecret() (string, error) {
 func NewRestrictedAccessToken(
 	jwtSecret string,
 	user *models.User,
+	providerKey string,
 	audience string,
 	mfaVerified bool,
 	challengeID *uuid.UUID,
 ) (string, error) {
 	return createToken(jwtSecret, user, tokenConfig{
 		audience:      audience,
-		provider:      string(user.ProviderType),
+		provider:      providerKey,
 		mfa:           BoolPtr(mfaVerified),
 		expiryMinutes: configuration.MFATokenExpiry,
 		challengeID:   challengeID,

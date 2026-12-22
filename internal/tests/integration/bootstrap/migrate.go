@@ -31,12 +31,23 @@ func MigrationVersions(dialect string) ([]int64, error) {
 }
 
 func MigrateUpTo(db *sql.DB, dialect string, version int64) error {
+	if err := setGooseDialect(dialect); err != nil {
+		return err
+	}
+	return goose.UpTo(db, migrationsDir(dialect), version)
+}
+
+func MigrateDownTo(db *sql.DB, dialect string, version int64) error {
+	if err := setGooseDialect(dialect); err != nil {
+		return err
+	}
+	return goose.DownTo(db, migrationsDir(dialect), version)
+}
+
+func setGooseDialect(dialect string) error {
 	gooseDialect := dialect
 	if dialect == database.DialectSQLite {
 		gooseDialect = "sqlite3"
 	}
-	if err := goose.SetDialect(gooseDialect); err != nil {
-		return err
-	}
-	return goose.UpTo(db, migrationsDir(dialect), version)
+	return goose.SetDialect(gooseDialect)
 }

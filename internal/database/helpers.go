@@ -21,8 +21,8 @@ func FormatHourStr(db *gorm.DB, column string) string {
 func UpsertAdminUser(db *gorm.DB, adminUser *models.User) {
 	if err := db.Transaction(func(tx *gorm.DB) error {
 		var existing models.User
-		result := tx.Where("email = ? AND provider_key = ? AND deleted_at IS NULL",
-			adminUser.Email, adminUser.ProviderKey).Find(&existing)
+		result := tx.Where("email = ? AND hashed_password IS NOT NULL", models.NormalizeEmail(adminUser.Email)).
+			Find(&existing)
 		if result.Error != nil {
 			return result.Error
 		}

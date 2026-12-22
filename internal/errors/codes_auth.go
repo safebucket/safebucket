@@ -38,8 +38,9 @@ const (
 )
 
 const (
-	CodeUserNotFound      = "USER_NOT_FOUND"
-	CodeUserAlreadyExists = "USER_ALREADY_EXISTS"
+	CodeUserNotFound               = "USER_NOT_FOUND"
+	CodeUserAlreadyExists          = "USER_ALREADY_EXISTS"
+	CodeAccountExistsOtherProvider = "ACCOUNT_EXISTS_OTHER_PROVIDER"
 )
 
 const (
