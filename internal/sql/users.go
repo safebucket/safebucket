@@ -80,10 +80,13 @@ func ResolveIdentity(
 }
 
 func findIdentity(tx *gorm.DB, identity models.UserIdentity, email string) (models.UserIdentity, bool, error) {
+	query := tx.Where("issuer = ? AND subject = ?", identity.Issuer, identity.Subject)
+	if identity.ProviderType != models.OIDCProviderType {
+		query = query.Where("provider_key = ?", identity.ProviderKey)
+	}
+
 	var existing models.UserIdentity
-	result := tx.Where("provider_key = ? AND issuer = ? AND subject = ?",
-		identity.ProviderKey, identity.Issuer, identity.Subject).
-		Find(&existing)
+	result := query.Find(&existing)
 	if result.Error != nil || result.RowsAffected > 0 {
 		return existing, result.RowsAffected > 0, result.Error
 	}

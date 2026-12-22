@@ -12,13 +12,15 @@ CREATE TABLE user_identities
         subject TEXT,
         created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
-        CONSTRAINT idx_user_identities_unique
-            UNIQUE (provider_key, issuer, subject),
         CONSTRAINT fk_user_identities_user_id
             FOREIGN KEY (user_id) REFERENCES users (id) ON UPDATE CASCADE ON DELETE CASCADE
     );
 
 CREATE INDEX idx_user_identities_user_id ON user_identities (user_id);
+CREATE UNIQUE INDEX idx_user_identities_oidc ON user_identities (issuer, subject)
+    WHERE provider_type = 'oidc';
+CREATE UNIQUE INDEX idx_user_identities_ldap ON user_identities (provider_key, subject)
+    WHERE provider_type = 'ldap';
 
 -- OIDC subjects are unknown until the next login, LDAP accounts are identified by email.
 INSERT INTO user_identities (user_id, provider_key, provider_type, subject, created_at)
