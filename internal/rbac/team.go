@@ -1,6 +1,8 @@
 package rbac
 
 import (
+	"slices"
+
 	"github.com/safebucket/safebucket/internal/models"
 
 	"github.com/google/uuid"
@@ -8,7 +10,7 @@ import (
 )
 
 func GetTeamRole(db *gorm.DB, userID uuid.UUID, teamID uuid.UUID) (models.TeamRole, error) {
-	var roles []string
+	var roles []models.TeamRole
 	err := db.Model(&models.TeamMember{}).
 		Where("user_id = ? AND team_id = ?", userID, teamID).
 		Pluck("role", &roles).Error
@@ -16,14 +18,13 @@ func GetTeamRole(db *gorm.DB, userID uuid.UUID, teamID uuid.UUID) (models.TeamRo
 		return "", err
 	}
 
-	var role models.TeamRole
-	for _, r := range roles {
-		if models.TeamRole(r) == models.TeamRoleOwner {
-			return models.TeamRoleOwner, nil
-		}
-		role = models.TeamRoleMember
+	if slices.Contains(roles, models.TeamRoleOwner) {
+		return models.TeamRoleOwner, nil
 	}
-	return role, nil
+	if len(roles) > 0 {
+		return models.TeamRoleMember, nil
+	}
+	return "", nil
 }
 
 func HasTeamRole(role models.TeamRole, required models.TeamRole) bool {

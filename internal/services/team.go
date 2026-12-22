@@ -1,6 +1,7 @@
 package services
 
 import (
+	"errors"
 	"net/http"
 
 	"github.com/safebucket/safebucket/internal/activity"
@@ -15,7 +16,6 @@ import (
 	"github.com/google/uuid"
 	"go.uber.org/zap"
 	"gorm.io/gorm"
-	"gorm.io/gorm/clause"
 )
 
 type TeamService struct {
@@ -77,18 +77,17 @@ func (s TeamService) CreateTeam(
 	}
 
 	err := s.DB.Transaction(func(tx *gorm.DB) error {
-		result := tx.Clauses(clause.OnConflict{DoNothing: true}).Create(&team)
-		if result.Error != nil {
-			return result.Error
-		}
-		if result.RowsAffected == 0 {
-			return apierrors.New(http.StatusConflict, apierrors.CodeTeamNameConflict)
+		if createErr := tx.Create(&team).Error; createErr != nil {
+			return createErr
 		}
 		return outbox.AddActivities(tx, activity.NewTeamActivity(activity.TeamCreated, user.UserID, team, nil))
 	})
+	if errors.Is(err, gorm.ErrDuplicatedKey) {
+		return models.TeamResponse{}, apierrors.New(http.StatusConflict, apierrors.CodeTeamNameConflict)
+	}
 	if err != nil {
 		logger.Error("Failed to create team", zap.Error(err))
-		return models.TeamResponse{}, apierrors.OrNew(err, http.StatusInternalServerError, apierrors.CodeCreateFailed)
+		return models.TeamResponse{}, apierrors.New(http.StatusInternalServerError, apierrors.CodeCreateFailed)
 	}
 
 	return models.TeamResponse{
@@ -133,18 +132,6 @@ func (s TeamService) UpdateTeam(
 		return err
 	}
 
-	var taken int64
-	if err = s.DB.Model(&models.Team{}).
-		Where("name = ? AND id <> ?", body.Name, team.ID).
-		Count(&taken).
-		Error; err != nil {
-		logger.Error("Failed to check the team name", zap.Error(err))
-		return apierrors.New(http.StatusInternalServerError, apierrors.CodeUpdateFailed)
-	}
-	if taken > 0 {
-		return apierrors.New(http.StatusConflict, apierrors.CodeTeamNameConflict)
-	}
-
 	changes := map[string]models.ActivityChange{}
 	if body.Name != team.Name {
 		changes["name"] = models.ActivityChange{From: team.Name, To: body.Name}
@@ -165,6 +152,9 @@ func (s TeamService) UpdateTeam(
 		}
 		return outbox.AddActivities(tx, activity.NewTeamActivity(activity.TeamUpdated, user.UserID, team, changes))
 	})
+	if errors.Is(err, gorm.ErrDuplicatedKey) {
+		return apierrors.New(http.StatusConflict, apierrors.CodeTeamNameConflict)
+	}
 	if err != nil {
 		logger.Error("Failed to update team", zap.Error(err))
 		return apierrors.New(http.StatusInternalServerError, apierrors.CodeUpdateFailed)
