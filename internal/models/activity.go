@@ -61,6 +61,8 @@ type ActivityFields struct {
 	SessionID         string `json:"session_id"          bleve:"keyword"`
 	Version           string `json:"version"             bleve:"keyword"`
 	CommentID         string `json:"comment_id"          bleve:"keyword"`
+	TeamID            string `json:"team_id"             bleve:"keyword"`
+	TeamName          string `json:"team_name"           bleve:"keyword"`
 }
 
 // ToMap converts non-empty fields to a map keyed by their json tag.
