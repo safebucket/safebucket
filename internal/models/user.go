@@ -57,10 +57,6 @@ func (u *User) BeforeSave(_ *gorm.DB) error {
 	return nil
 }
 
-func (u *User) HasLocalPassword() bool {
-	return u.HashedPassword != ""
-}
-
 // Provider requires Identities to be preloaded.
 func (u *User) Provider() ProviderType {
 	if len(u.Identities) == 0 {

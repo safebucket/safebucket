@@ -81,7 +81,7 @@ func (s UserService) UpdateUser(
 		if err != nil {
 			return err
 		}
-		if !loaded.HasLocalPassword() {
+		if loaded.HashedPassword == "" {
 			return apierrors.New(http.StatusForbidden, apierrors.CodePasswordChangeNotAllowed)
 		}
 		user = loaded

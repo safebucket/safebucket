@@ -49,7 +49,7 @@ func LoadProviders(
 			if countLocalProviders > 0 {
 				zap.L().Fatal("Only one local auth provider can be configured.")
 			}
-			providers[string(models.LocalProviderType)] = Provider{
+			providers[models.LocalProviderKey] = Provider{
 				Name:           string(providerCfg.Type),
 				Type:           providerCfg.Type,
 				Order:          idx,

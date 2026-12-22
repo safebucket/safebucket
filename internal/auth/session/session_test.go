@@ -28,7 +28,7 @@ func TestGenerateTokens(t *testing.T) {
 		user := newSessionTestUser()
 		cfg := newSessionTestConfig()
 
-		sid, tokens, err := GenerateTokens(cfg, user, string(models.LocalProviderType))
+		sid, tokens, err := GenerateTokens(cfg, user, models.LocalProviderKey)
 
 		require.NoError(t, err)
 		assert.NotEmpty(t, sid)
@@ -40,7 +40,7 @@ func TestGenerateTokens(t *testing.T) {
 		user := newSessionTestUser()
 		cfg := newSessionTestConfig()
 
-		_, tokens, err := GenerateTokens(cfg, user, string(models.LocalProviderType))
+		_, tokens, err := GenerateTokens(cfg, user, models.LocalProviderKey)
 		require.NoError(t, err)
 
 		claims, parseErr := helpers.ParseToken(cfg.TokenSecret, "Bearer "+tokens.AccessToken, true)
@@ -52,7 +52,7 @@ func TestGenerateTokens(t *testing.T) {
 		user := newSessionTestUser()
 		cfg := newSessionTestConfig()
 
-		_, tokens, err := GenerateTokens(cfg, user, string(models.LocalProviderType))
+		_, tokens, err := GenerateTokens(cfg, user, models.LocalProviderKey)
 		require.NoError(t, err)
 
 		claims, parseErr := helpers.ParseRefreshToken(cfg.TokenSecret, tokens.RefreshToken)
@@ -64,7 +64,7 @@ func TestGenerateTokens(t *testing.T) {
 		user := newSessionTestUser()
 		cfg := newSessionTestConfig()
 
-		sid, tokens, err := GenerateTokens(cfg, user, string(models.LocalProviderType))
+		sid, tokens, err := GenerateTokens(cfg, user, models.LocalProviderKey)
 		require.NoError(t, err)
 
 		accessClaims, err := helpers.ParseToken(cfg.TokenSecret, "Bearer "+tokens.AccessToken, true)
@@ -80,7 +80,7 @@ func TestGenerateTokens(t *testing.T) {
 		user := newSessionTestUser()
 		cfg := newSessionTestConfig()
 
-		_, tokens, err := GenerateTokens(cfg, user, string(models.LocalProviderType))
+		_, tokens, err := GenerateTokens(cfg, user, models.LocalProviderKey)
 		require.NoError(t, err)
 
 		claims, parseErr := helpers.ParseToken(cfg.TokenSecret, "Bearer "+tokens.AccessToken, true)
@@ -94,8 +94,8 @@ func TestGenerateTokens(t *testing.T) {
 		user := newSessionTestUser()
 		cfg := newSessionTestConfig()
 
-		sid1, tokens1, err1 := GenerateTokens(cfg, user, string(models.LocalProviderType))
-		sid2, tokens2, err2 := GenerateTokens(cfg, user, string(models.LocalProviderType))
+		sid1, tokens1, err1 := GenerateTokens(cfg, user, models.LocalProviderKey)
+		sid2, tokens2, err2 := GenerateTokens(cfg, user, models.LocalProviderKey)
 		require.NoError(t, err1)
 		require.NoError(t, err2)
 
@@ -108,7 +108,7 @@ func TestGenerateTokens(t *testing.T) {
 		user := newSessionTestUser()
 		cfg := newSessionTestConfig()
 
-		_, tokens, err := GenerateTokens(cfg, user, string(models.LocalProviderType))
+		_, tokens, err := GenerateTokens(cfg, user, models.LocalProviderKey)
 		require.NoError(t, err)
 
 		claims, parseErr := helpers.ParseToken(cfg.TokenSecret, tokens.AccessToken, false)

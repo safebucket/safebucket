@@ -579,13 +579,6 @@ func (s MFAService) verifyProviderPassword(
 		if password == "" {
 			return apierrors.New(http.StatusBadRequest, apierrors.CodeBadRequest)
 		}
-		if !user.HasLocalPassword() {
-			logger.Warn(
-				"Local step-up requested for a user without a password",
-				zap.String("user_id", user.ID.String()),
-			)
-			return apierrors.New(http.StatusUnauthorized, apierrors.CodeInvalidPassword)
-		}
 		match, err := argon2id.ComparePasswordAndHash(password, user.HashedPassword)
 		if err != nil {
 			logger.Error("Failed to compare password and hash", zap.Error(err))

@@ -74,7 +74,8 @@ func (s AuthService) Login(
 	_ uuid.UUIDs,
 	body models.AuthLoginBody,
 ) (handlers.AuthFlowResult, error) {
-	if _, ok := s.resolveAuthProvider(body.Email); !ok {
+	provider, ok := s.Providers[models.LocalProviderKey]
+	if !ok || !h.IsDomainAllowed(body.Email, provider.Domains) {
 		logger.Debug("No credential provider matches this email")
 		return handlers.AuthFlowResult{}, apierrors.New(http.StatusForbidden, apierrors.CodeForbidden)
 	}
@@ -96,7 +97,7 @@ func (s AuthService) Login(
 		return handlers.AuthFlowResult{}, apierrors.New(http.StatusUnauthorized, apierrors.CodeInvalidCredentials)
 	}
 
-	return s.finalizeLogin(isSecure, logger, &user, string(models.LocalProviderType))
+	return s.finalizeLogin(isSecure, logger, &user, models.LocalProviderKey)
 }
 
 func (s AuthService) finalizeLogin(
@@ -152,20 +153,6 @@ func identityError(logger *zap.Logger, providerKey string, err error) error {
 	}
 	logger.Error("Failed to resolve identity", zap.String("provider", providerKey), zap.Error(err))
 	return apierrors.New(http.StatusInternalServerError, apierrors.CodeInternalServerError)
-}
-
-func (s AuthService) resolveAuthProvider(
-	email string,
-) (configuration.Provider, bool) {
-	for _, provider := range s.Providers {
-		if provider.Type != models.LocalProviderType {
-			continue
-		}
-		if h.IsDomainAllowed(email, provider.Domains) {
-			return provider, true
-		}
-	}
-	return configuration.Provider{}, false
 }
 
 func (s AuthService) getMFASecretAndDevice(

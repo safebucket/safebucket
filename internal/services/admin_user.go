@@ -45,10 +45,11 @@ func (s AdminUserService) CreateUser(
 	body models.UserCreateBody,
 ) (models.User, error) {
 	newUser := models.User{
-		FirstName: body.FirstName,
-		LastName:  body.LastName,
-		Email:     body.Email,
-		Role:      models.RoleUser,
+		FirstName:    body.FirstName,
+		LastName:     body.LastName,
+		Email:        body.Email,
+		ProviderType: models.LocalProviderType,
+		Role:         models.RoleUser,
 	}
 
 	result := s.DB.Where("email = ?", newUser.Email).Find(&newUser)
@@ -80,7 +81,6 @@ func (s AdminUserService) CreateUser(
 			return models.User{}, apierrors.New(http.StatusInternalServerError, apierrors.CodeInternalServerError)
 		}
 
-		newUser.ProviderType = models.LocalProviderType
 		return newUser, nil
 	}
 	return models.User{}, apierrors.New(http.StatusConflict, apierrors.CodeUserAlreadyExists)

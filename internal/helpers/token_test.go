@@ -246,12 +246,7 @@ func TestParseToken(t *testing.T) {
 		accessToken, _ := NewAccessToken(jwtSecret, user, provider, "")
 		refreshToken, _ := NewRefreshToken(jwtSecret, user, provider, "")
 		mfaToken, _ := NewRestrictedAccessToken(
-			jwtSecret,
-			user,
-			string(models.LocalProviderType),
-			configuration.AudienceMFALogin,
-			false,
-			nil,
+			jwtSecret, user, models.LocalProviderKey, configuration.AudienceMFALogin, false, nil,
 		)
 
 		claims1, err1 := ParseToken(jwtSecret, "Bearer "+accessToken, true)
@@ -443,12 +438,7 @@ func TestNewRestrictedAccessToken(t *testing.T) {
 
 	t.Run("should create valid restricted access token", func(t *testing.T) {
 		token, err := NewRestrictedAccessToken(
-			jwtSecret,
-			user,
-			string(models.LocalProviderType),
-			configuration.AudienceMFALogin,
-			false,
-			nil,
+			jwtSecret, user, models.LocalProviderKey, configuration.AudienceMFALogin, false, nil,
 		)
 
 		require.NoError(t, err)
@@ -458,12 +448,7 @@ func TestNewRestrictedAccessToken(t *testing.T) {
 
 	t.Run("should have correct auth:mfa audience", func(t *testing.T) {
 		token, err := NewRestrictedAccessToken(
-			jwtSecret,
-			user,
-			string(models.LocalProviderType),
-			configuration.AudienceMFALogin,
-			false,
-			nil,
+			jwtSecret, user, models.LocalProviderKey, configuration.AudienceMFALogin, false, nil,
 		)
 		require.NoError(t, err)
 
@@ -477,12 +462,7 @@ func TestNewRestrictedAccessToken(t *testing.T) {
 
 	t.Run("should expire in configured minutes", func(t *testing.T) {
 		token, err := NewRestrictedAccessToken(
-			jwtSecret,
-			user,
-			string(models.LocalProviderType),
-			configuration.AudienceMFALogin,
-			false,
-			nil,
+			jwtSecret, user, models.LocalProviderKey, configuration.AudienceMFALogin, false, nil,
 		)
 		require.NoError(t, err)
 
@@ -498,12 +478,7 @@ func TestNewRestrictedAccessToken(t *testing.T) {
 
 	t.Run("should use configuration constant for expiry", func(t *testing.T) {
 		token, err := NewRestrictedAccessToken(
-			jwtSecret,
-			user,
-			string(models.LocalProviderType),
-			configuration.AudienceMFALogin,
-			false,
-			nil,
+			jwtSecret, user, models.LocalProviderKey, configuration.AudienceMFALogin, false, nil,
 		)
 		require.NoError(t, err)
 
@@ -519,12 +494,7 @@ func TestNewRestrictedAccessToken(t *testing.T) {
 
 	t.Run("should have empty JTI and no SID for restricted tokens", func(t *testing.T) {
 		token, err := NewRestrictedAccessToken(
-			jwtSecret,
-			user,
-			string(models.LocalProviderType),
-			configuration.AudienceMFALogin,
-			false,
-			nil,
+			jwtSecret, user, models.LocalProviderKey, configuration.AudienceMFALogin, false, nil,
 		)
 		require.NoError(t, err)
 

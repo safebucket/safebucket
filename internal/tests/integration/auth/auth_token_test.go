@@ -249,7 +249,7 @@ func craftTokenWithWrongSecret(t *testing.T, userID uuid.UUID, email string, rol
 		Email:    email,
 		UserID:   userID,
 		Role:     role,
-		Provider: string(models.LocalProviderType),
+		Provider: models.LocalProviderKey,
 		RegisteredClaims: jwt.RegisteredClaims{
 			Audience:  jwt.ClaimStrings{configuration.AudienceAccessToken},
 			Issuer:    configuration.AppName,
@@ -268,7 +268,7 @@ func craftExpiredToken(t *testing.T, jwtSecret string, userID uuid.UUID, email s
 		Email:    email,
 		UserID:   userID,
 		Role:     role,
-		Provider: string(models.LocalProviderType),
+		Provider: models.LocalProviderKey,
 		RegisteredClaims: jwt.RegisteredClaims{
 			Audience:  jwt.ClaimStrings{configuration.AudienceAccessToken},
 			Issuer:    configuration.AppName,
@@ -295,7 +295,7 @@ func craftTokenWithAudience(
 		Email:       email,
 		UserID:      userID,
 		Role:        role,
-		Provider:    string(models.LocalProviderType),
+		Provider:    models.LocalProviderKey,
 		ChallengeID: challengeID,
 		RegisteredClaims: jwt.RegisteredClaims{
 			Audience:  jwt.ClaimStrings{audience},

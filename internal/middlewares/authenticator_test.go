@@ -691,12 +691,7 @@ func TestAuthenticate_SessionRevocation(t *testing.T) {
 		t.Cleanup(func() { mc.Close() })
 
 		token, err := helpers.NewRestrictedAccessToken(
-			testJWTSecret,
-			testUser,
-			string(models.LocalProviderType),
-			configuration.AudienceMFALogin,
-			false,
-			nil,
+			testJWTSecret, testUser, models.LocalProviderKey, configuration.AudienceMFALogin, false, nil,
 		)
 		require.NoError(t, err)
 
@@ -820,12 +815,7 @@ func TestAuthenticate_MFACookieWinsOverAccessCookie(t *testing.T) {
 	staleAccessToken, err := generateTestTokenWithSession(testJWTSecret, staleUser, time.Hour, mc)
 	require.NoError(t, err)
 	mfaToken, err := helpers.NewRestrictedAccessToken(
-		testJWTSecret,
-		mfaUser,
-		string(models.LocalProviderType),
-		configuration.AudienceMFALogin,
-		false,
-		nil,
+		testJWTSecret, mfaUser, models.LocalProviderKey, configuration.AudienceMFALogin, false, nil,
 	)
 	require.NoError(t, err)
 

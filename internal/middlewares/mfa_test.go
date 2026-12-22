@@ -25,16 +25,16 @@ const mfaTestJWTSecret = "test-secret-key-for-mfa-testing"
 
 func localMFARequiredProviders() configuration.Providers {
 	return configuration.Providers{
-		string(models.LocalProviderType): {Type: models.LocalProviderType, MFARequired: true},
+		models.LocalProviderKey: {Type: models.LocalProviderType, MFARequired: true},
 	}
 }
 
 func generateRestrictedToken(secret string, user *models.User, audience string, mfaVerified bool) (string, error) {
-	return helpers.NewRestrictedAccessToken(secret, user, string(models.LocalProviderType), audience, mfaVerified, nil)
+	return helpers.NewRestrictedAccessToken(secret, user, models.LocalProviderKey, audience, mfaVerified, nil)
 }
 
 func generateFullAccessToken(user *models.User) (string, error) {
-	return helpers.NewAccessToken(mfaTestJWTSecret, user, string(models.LocalProviderType), "")
+	return helpers.NewAccessToken(mfaTestJWTSecret, user, models.LocalProviderKey, "")
 }
 
 func newGormWithMock(t *testing.T) (*gorm.DB, sqlmock.Sqlmock, *sql.DB) {

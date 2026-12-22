@@ -78,7 +78,7 @@ func seedDB(t *testing.T, db *gorm.DB) {
 		"email":         user.Email,
 		"role":          user.Role,
 		"provider_type": models.LocalProviderType,
-		"provider_key":  string(models.LocalProviderType),
+		"provider_key":  models.LocalProviderKey,
 		"created_at":    time.Now(),
 		"updated_at":    time.Now(),
 	}).Error)

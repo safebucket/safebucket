@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 	"net/http"
-	"net/url"
 
 	apierrors "github.com/safebucket/safebucket/internal/errors"
 	h "github.com/safebucket/safebucket/internal/helpers"
@@ -49,7 +48,7 @@ func OpenIDBeginHandler(openidBegin OpenIDBeginFunc) http.HandlerFunc {
 		nonce, _ := h.RandString(16)
 		verifier := oauth2.GenerateVerifier()
 
-		authURL, err := openidBegin(providerName, state, nonce, verifier)
+		url, err := openidBegin(providerName, state, nonce, verifier)
 		if err != nil {
 			WriteError(span, w, err)
 			return
@@ -59,14 +58,14 @@ func OpenIDBeginHandler(openidBegin OpenIDBeginFunc) http.HandlerFunc {
 		h.SetCallbackCookie(w, r, "nonce", nonce)
 		h.SetCallbackCookie(w, r, "code_verifier", verifier)
 
-		http.Redirect(w, r, authURL, http.StatusFound)
+		http.Redirect(w, r, url, http.StatusFound)
 	}
 }
 
 func redirectError(span trace.Span, w http.ResponseWriter, r *http.Request, webURL string, err error) {
 	status, code := resolveError(err)
 	recordError(span, err, status)
-	http.Redirect(w, r, fmt.Sprintf("%s/auth/login?error=%s", webURL, url.QueryEscape(code)), http.StatusFound)
+	http.Redirect(w, r, fmt.Sprintf("%s/auth/login?error=%s", webURL, code), http.StatusFound)
 }
 
 func OpenIDCallbackHandler(webURL string, cookieSecureForce bool, openidCallback OpenIDCallbackFunc) http.HandlerFunc {

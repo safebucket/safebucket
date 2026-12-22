@@ -35,7 +35,7 @@ func TestHandleMFARequired(t *testing.T) {
 		user := newMFATestUser()
 		cfg := newMFATestConfig()
 
-		token, err := HandleMFARequired(logger, cfg, user, string(models.LocalProviderType))
+		token, err := HandleMFARequired(logger, cfg, user, models.LocalProviderKey)
 
 		require.NoError(t, err)
 		assert.NotEmpty(t, token)
@@ -45,7 +45,7 @@ func TestHandleMFARequired(t *testing.T) {
 		user := newMFATestUser()
 		cfg := newMFATestConfig()
 
-		token, err := HandleMFARequired(logger, cfg, user, string(models.LocalProviderType))
+		token, err := HandleMFARequired(logger, cfg, user, models.LocalProviderKey)
 		require.NoError(t, err)
 
 		claims, parseErr := helpers.ParseToken(cfg.TokenSecret, "Bearer "+token, true)
@@ -57,7 +57,7 @@ func TestHandleMFARequired(t *testing.T) {
 		user := newMFATestUser()
 		cfg := newMFATestConfig()
 
-		token, err := HandleMFARequired(logger, cfg, user, string(models.LocalProviderType))
+		token, err := HandleMFARequired(logger, cfg, user, models.LocalProviderKey)
 		require.NoError(t, err)
 
 		claims, parseErr := helpers.ParseToken(cfg.TokenSecret, "Bearer "+token, true)
@@ -70,7 +70,7 @@ func TestHandleMFARequired(t *testing.T) {
 		user := newMFATestUser()
 		cfg := newMFATestConfig()
 
-		token, err := HandleMFARequired(logger, cfg, user, string(models.LocalProviderType))
+		token, err := HandleMFARequired(logger, cfg, user, models.LocalProviderKey)
 		require.NoError(t, err)
 
 		claims, parseErr := helpers.ParseToken(cfg.TokenSecret, "Bearer "+token, true)
@@ -82,7 +82,7 @@ func TestHandleMFARequired(t *testing.T) {
 		user := newMFATestUser()
 		cfg := newMFATestConfig()
 
-		token, err := HandleMFARequired(logger, cfg, user, string(models.LocalProviderType))
+		token, err := HandleMFARequired(logger, cfg, user, models.LocalProviderKey)
 		require.NoError(t, err)
 
 		_, parseErr := helpers.ParseToken(cfg.TokenSecret, "Bearer "+token, true)

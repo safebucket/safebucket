@@ -45,9 +45,9 @@ func expectOutboxInsert(mock sqlmock.Sqlmock) {
 }
 
 var mfaTestProviders = configuration.Providers{
-	string(models.LocalProviderType): {Type: models.LocalProviderType},
-	"google":                         {Type: models.OIDCProviderType},
-	"directory":                      {Type: models.LDAPProviderType},
+	models.LocalProviderKey: {Type: models.LocalProviderType},
+	"google":                {Type: models.OIDCProviderType},
+	"directory":             {Type: models.LDAPProviderType},
 }
 
 func TestVerifyDevice_Security_PrivilegeEscalation(t *testing.T) {
@@ -79,7 +79,7 @@ func TestVerifyDevice_Security_PrivilegeEscalation(t *testing.T) {
 
 		claims := models.UserClaims{
 			UserID:      userID,
-			Provider:    string(models.LocalProviderType),
+			Provider:    models.LocalProviderKey,
 			Audience:    jwt.ClaimStrings{configuration.AudienceMFAReset},
 			MFA:         false,
 			ChallengeID: &challengeID,
@@ -190,7 +190,7 @@ func TestAddDevice_RestrictedToken_FirstDevice(t *testing.T) {
 
 			claims := models.UserClaims{
 				UserID:      userID,
-				Provider:    string(models.LocalProviderType),
+				Provider:    models.LocalProviderKey,
 				Audience:    jwt.ClaimStrings{tc.audience},
 				MFA:         false,
 				ChallengeID: &challengeID,
@@ -266,7 +266,7 @@ func TestAddDevice_RestrictedToken_SecondDevice_ShouldFail(t *testing.T) {
 		userID := uuid.New()
 		claims := models.UserClaims{
 			UserID:   userID,
-			Provider: string(models.LocalProviderType),
+			Provider: models.LocalProviderKey,
 			Audience: jwt.ClaimStrings{configuration.AudienceMFALogin},
 			MFA:      false,
 		}
@@ -328,7 +328,7 @@ func TestAddDevice_RestrictedToken_WithUnverifiedDevices(t *testing.T) {
 		userID := uuid.New()
 		claims := models.UserClaims{
 			UserID:   userID,
-			Provider: string(models.LocalProviderType),
+			Provider: models.LocalProviderKey,
 			Audience: jwt.ClaimStrings{configuration.AudienceMFALogin},
 			MFA:      false,
 		}
@@ -400,7 +400,7 @@ func TestAddDevice_FullAccessToken_RequiresPassword(t *testing.T) {
 		userID := uuid.New()
 		claims := models.UserClaims{
 			UserID:   userID,
-			Provider: string(models.LocalProviderType),
+			Provider: models.LocalProviderKey,
 			Audience: jwt.ClaimStrings{configuration.AudienceAccessToken},
 			MFA:      true,
 		}
@@ -449,7 +449,7 @@ func TestAddDevice_FullAccessToken_RequiresPassword(t *testing.T) {
 		userID := uuid.New()
 		claims := models.UserClaims{
 			UserID:   userID,
-			Provider: string(models.LocalProviderType),
+			Provider: models.LocalProviderKey,
 			Audience: jwt.ClaimStrings{configuration.AudienceAccessToken},
 			MFA:      true,
 		}
@@ -500,7 +500,7 @@ func TestAddDevice_FullAccessToken_RequiresPassword(t *testing.T) {
 		userID := uuid.New()
 		claims := models.UserClaims{
 			UserID:   userID,
-			Provider: string(models.LocalProviderType),
+			Provider: models.LocalProviderKey,
 			Audience: jwt.ClaimStrings{configuration.AudienceAccessToken},
 			MFA:      true,
 		}
@@ -571,7 +571,7 @@ func TestAddDevice_EdgeCases(t *testing.T) {
 		userID := uuid.New()
 		claims := models.UserClaims{
 			UserID:   userID,
-			Provider: string(models.LocalProviderType),
+			Provider: models.LocalProviderKey,
 			Audience: jwt.ClaimStrings{configuration.AudienceAccessToken},
 			MFA:      false,
 		}
@@ -614,7 +614,7 @@ func TestAddDevice_EdgeCases(t *testing.T) {
 		userID := uuid.New()
 		claims := models.UserClaims{
 			UserID:   userID,
-			Provider: string(models.LocalProviderType),
+			Provider: models.LocalProviderKey,
 			Audience: jwt.ClaimStrings{configuration.AudienceAccessToken},
 			MFA:      true,
 		}
@@ -663,7 +663,7 @@ func TestAddDevice_EdgeCases(t *testing.T) {
 		userID := uuid.New()
 		claims := models.UserClaims{
 			UserID:   userID,
-			Provider: string(models.LocalProviderType),
+			Provider: models.LocalProviderKey,
 			Audience: jwt.ClaimStrings{configuration.AudienceMFALogin},
 			MFA:      false,
 		}
