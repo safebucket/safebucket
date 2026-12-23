@@ -122,7 +122,6 @@ func uniqueID(entry *ldap.Entry, attributes []string) string {
 	return ""
 }
 
-// formatObjectGUID converts Active Directory's binary GUID, whose first three groups are little-endian.
 func formatObjectGUID(raw []byte) string {
 	guid, err := uuid.FromBytes(raw)
 	if err != nil {
