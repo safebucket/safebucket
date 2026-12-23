@@ -24,9 +24,12 @@ import { ProviderType } from "@/types/auth_providers.ts";
 import { AuthProvidersButtons } from "@/components/auth-providers-buttons/AuthProvidersButtons.tsx";
 
 export const Route = createFileRoute("/auth/login/")({
-  validateSearch: (search: Record<string, unknown>) => {
+  validateSearch: (
+    search: Record<string, unknown>,
+  ): { redirect: string | undefined; error?: string } => {
     return {
       redirect: (search.redirect as string) || undefined,
+      error: (search.error as string) || undefined,
     };
   },
   loader: ({ context: { queryClient } }) =>
@@ -37,7 +40,7 @@ export const Route = createFileRoute("/auth/login/")({
 function Login() {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const { redirect } = Route.useSearch();
+  const { redirect, error: ssoError } = Route.useSearch();
   const providersQuery = useSuspenseQuery(authProvidersQueryOptions());
   const providers = providersQuery.data;
 
@@ -86,6 +89,12 @@ function Login() {
           <CardDescription>{t("auth.sign_in_subtitle")}</CardDescription>
         </CardHeader>
         <CardContent className="space-y-2">
+          {ssoError && !error && (
+            <div role="alert" className="text-sm text-destructive text-center">
+              {t([`errors.${ssoError}`, "errors.default"])}
+            </div>
+          )}
+
           <AuthProvidersButtons providers={ssoProviders} redirect={redirect} />
 
           {hasLocal && (

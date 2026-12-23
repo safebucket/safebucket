@@ -1,6 +1,7 @@
 package services
 
 import (
+	"errors"
 	"net/http"
 	"strings"
 	"time"
@@ -73,15 +74,13 @@ func (s AuthService) Login(
 	_ uuid.UUIDs,
 	body models.AuthLoginBody,
 ) (handlers.AuthFlowResult, error) {
-	provider, ok := s.resolveAuthProvider(body.Email)
-	if !ok {
+	provider, ok := s.Providers[models.LocalProviderKey]
+	if !ok || !h.IsDomainAllowed(body.Email, provider.Domains) {
 		logger.Debug("No credential provider matches this email")
 		return handlers.AuthFlowResult{}, apierrors.New(http.StatusForbidden, apierrors.CodeForbidden)
 	}
 
-	user, found, err := sql.FindUserByIdentityProvider(
-		s.DB, body.Email, models.LocalProviderType, string(models.LocalProviderType), true,
-	)
+	user, found, err := sql.FindLocalUserByEmail(s.DB, body.Email)
 	if err != nil {
 		logger.Error("Failed to look up user", zap.Error(err))
 		return handlers.AuthFlowResult{}, apierrors.New(
@@ -98,22 +97,19 @@ func (s AuthService) Login(
 		return handlers.AuthFlowResult{}, apierrors.New(http.StatusUnauthorized, apierrors.CodeInvalidCredentials)
 	}
 
-	return s.finalizeLogin(isSecure, logger, &user, provider.Type, provider.Name, provider.MFARequired)
+	return s.finalizeLogin(isSecure, logger, &user, models.LocalProviderKey)
 }
 
 func (s AuthService) finalizeLogin(
 	isSecure bool,
 	logger *zap.Logger,
 	user *models.User,
-	providerType models.ProviderType,
-	providerName string,
-	providerMFARequired bool,
+	providerKey string,
 ) (handlers.AuthFlowResult, error) {
-	verifiedDevices := user.GetVerifiedDevices()
-	hasMFA := len(verifiedDevices) > 0
+	provider := s.Providers[providerKey]
 
-	if hasMFA || providerMFARequired {
-		restrictedToken, mfaErr := mfa.HandleMFARequired(logger, s.AuthConfig, user)
+	if user.HasMFAEnabled() || provider.MFARequired {
+		restrictedToken, mfaErr := mfa.HandleMFARequired(logger, s.AuthConfig, user, providerKey)
 		if mfaErr != nil {
 			return handlers.AuthFlowResult{}, mfaErr
 		}
@@ -124,7 +120,7 @@ func (s AuthService) finalizeLogin(
 		}, nil
 	}
 
-	tokens, err := session.Start(logger, s.AuthConfig, s.Cache, user)
+	tokens, err := session.Start(logger, s.AuthConfig, s.Cache, user, providerKey)
 	if err != nil {
 		return handlers.AuthFlowResult{}, err
 	}
@@ -136,8 +132,8 @@ func (s AuthService) finalizeLogin(
 			Action:       activity.UserLoggedIn,
 			UserID:       user.ID.String(),
 			ObjectType:   rbac.ResourceUser.String(),
-			ProviderType: string(providerType),
-			ProviderName: providerName,
+			ProviderType: string(provider.Type),
+			ProviderName: provider.Name,
 		}),
 	}
 	if logErr := outbox.AddActivities(s.DB, action); logErr != nil {
@@ -147,22 +143,16 @@ func (s AuthService) finalizeLogin(
 	return handlers.AuthFlowResult{
 		Status:  http.StatusOK,
 		Body:    models.AuthLoginResponse{},
-		Cookies: handlers.BuildAuthCookies(isSecure, tokens.AccessToken, tokens.RefreshToken, user.ProviderKey),
+		Cookies: handlers.BuildAuthCookies(isSecure, tokens.AccessToken, tokens.RefreshToken, providerKey),
 	}, nil
 }
 
-func (s AuthService) resolveAuthProvider(
-	email string,
-) (configuration.Provider, bool) {
-	for _, provider := range s.Providers {
-		if provider.Type != models.LocalProviderType {
-			continue
-		}
-		if h.IsDomainAllowed(email, provider.Domains) {
-			return provider, true
-		}
+func identityError(logger *zap.Logger, providerKey string, err error) error {
+	if apiErr, ok := errors.AsType[*apierrors.APIError](err); ok {
+		return apiErr
 	}
-	return configuration.Provider{}, false
+	logger.Error("Failed to resolve identity", zap.String("provider", providerKey), zap.Error(err))
+	return apierrors.New(http.StatusInternalServerError, apierrors.CodeInternalServerError)
 }
 
 func (s AuthService) getMFASecretAndDevice(
@@ -405,10 +395,10 @@ func (s AuthService) VerifyMFALogin(
 		zap.String("device_id", targetDevice.ID.String()))
 
 	if claims.AudienceString() == configuration.AudienceMFAReset {
-		return mfa.ContinueMFAReset(logger, s.AuthConfig, isSecure, &user, claims.ChallengeID)
+		return mfa.ContinueMFAReset(logger, s.AuthConfig, isSecure, &user, claims.Provider, claims.ChallengeID)
 	}
 
-	tokens, err := session.Start(logger, s.AuthConfig, s.Cache, &user)
+	tokens, err := session.Start(logger, s.AuthConfig, s.Cache, &user, claims.Provider)
 	if err != nil {
 		return handlers.AuthFlowResult{}, err
 	}
@@ -420,8 +410,8 @@ func (s AuthService) VerifyMFALogin(
 			Action:       activity.UserLoggedIn,
 			UserID:       user.ID.String(),
 			ObjectType:   rbac.ResourceUser.String(),
-			ProviderType: string(user.ProviderType),
-			ProviderName: s.Providers[user.ProviderKey].Name,
+			ProviderType: string(s.Providers[claims.Provider].Type),
+			ProviderName: s.Providers[claims.Provider].Name,
 		}),
 	}
 	if logErr := outbox.AddActivities(s.DB, action); logErr != nil {
@@ -431,7 +421,7 @@ func (s AuthService) VerifyMFALogin(
 	return handlers.AuthFlowResult{
 		Status:  http.StatusOK,
 		Body:    models.AuthLoginResponse{},
-		Cookies: handlers.BuildAuthCookies(isSecure, tokens.AccessToken, tokens.RefreshToken, user.ProviderKey),
+		Cookies: handlers.BuildAuthCookies(isSecure, tokens.AccessToken, tokens.RefreshToken, claims.Provider),
 	}, nil
 }
 

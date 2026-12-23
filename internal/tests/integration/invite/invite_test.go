@@ -51,7 +51,7 @@ func TestInviteFlow(t *testing.T) {
 				var user models.User
 				require.NoError(t, app.DB().Where("email = ?", fixture.email).First(&user).Error)
 				assert.Equal(t, models.RoleGuest, user.Role)
-				assert.Equal(t, models.LocalProviderType, user.ProviderType)
+				assert.NotEmpty(t, user.HashedPassword)
 
 				var membership models.Membership
 				require.NoError(t, app.DB().Where("user_id = ? AND bucket_id = ?", user.ID, bucket.ID).

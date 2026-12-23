@@ -122,11 +122,7 @@ func (s InviteService) createUserFromInvite(
 	password string,
 	inviteID uuid.UUID,
 ) (handlers.AuthFlowResult, error) {
-	newUser := models.User{
-		Email:        invite.Email,
-		ProviderType: models.LocalProviderType,
-		ProviderKey:  string(models.LocalProviderType),
-	}
+	newUser := models.User{Email: invite.Email}
 
 	result := s.DB.Where("email = ?", newUser.Email).First(&newUser)
 	if result.RowsAffected > 0 {
@@ -182,14 +178,14 @@ func (s InviteService) createUserFromInvite(
 		)
 	}
 
-	tokens, err := session.Start(logger, s.AuthConfig, s.Cache, &newUser)
+	tokens, err := session.Start(logger, s.AuthConfig, s.Cache, &newUser, models.LocalProviderKey)
 	if err != nil {
 		return handlers.AuthFlowResult{}, err
 	}
 
 	return handlers.AuthFlowResult{
 		Status:  http.StatusNoContent,
-		Cookies: handlers.BuildAuthCookies(isSecure, tokens.AccessToken, tokens.RefreshToken, newUser.ProviderKey),
+		Cookies: handlers.BuildAuthCookies(isSecure, tokens.AccessToken, tokens.RefreshToken, models.LocalProviderKey),
 	}, nil
 }
 
@@ -199,12 +195,12 @@ func (s InviteService) CreateInviteChallenge(
 	ids uuid.UUIDs,
 	body models.InviteChallengeCreateBody,
 ) (any, error) {
-	if _, ok := s.Providers[string(models.LocalProviderType)]; !ok {
+	if _, ok := s.Providers[models.LocalProviderKey]; !ok {
 		logger.Debug("Local auth provider not activated in the configuration")
 		return nil, apierrors.New(http.StatusForbidden, apierrors.CodeForbidden)
 	}
 
-	if !h.IsDomainAllowed(body.Email, s.Providers[string(models.LocalProviderType)].Domains) {
+	if !h.IsDomainAllowed(body.Email, s.Providers[models.LocalProviderKey].Domains) {
 		logger.Debug("Domain not allowed")
 		return nil, apierrors.New(http.StatusForbidden, apierrors.CodeForbidden)
 	}
@@ -288,7 +284,7 @@ func (s InviteService) ValidateInviteChallenge(
 	ids uuid.UUIDs,
 	body models.InviteChallengeValidateBody,
 ) (handlers.AuthFlowResult, error) {
-	if _, ok := s.Providers[string(models.LocalProviderType)]; !ok {
+	if _, ok := s.Providers[models.LocalProviderKey]; !ok {
 		logger.Debug("Local auth provider not activated in the configuration")
 		return handlers.AuthFlowResult{}, apierrors.New(http.StatusForbidden, apierrors.CodeForbidden)
 	}
@@ -327,7 +323,7 @@ func (s InviteService) ValidateInviteChallenge(
 
 		if !h.IsDomainAllowed(
 			challenge.Invite.Email,
-			s.Providers[string(models.LocalProviderType)].Domains,
+			s.Providers[models.LocalProviderKey].Domains,
 		) {
 			logger.Debug("Domain not allowed")
 			return apierrors.New(http.StatusForbidden, apierrors.CodeForbidden)

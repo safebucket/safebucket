@@ -20,10 +20,9 @@ const audienceTestJWTSecret = "test-secret-key-for-audience-testing"
 
 func TestAudienceValidate(t *testing.T) {
 	testUser := &models.User{
-		ID:           uuid.New(),
-		Email:        "test@example.com",
-		Role:         models.RoleUser,
-		ProviderType: models.LocalProviderType,
+		ID:    uuid.New(),
+		Email: "test@example.com",
+		Role:  models.RoleUser,
 	}
 
 	t.Run("should skip validation when auth is excluded", func(t *testing.T) {
@@ -58,7 +57,7 @@ func TestAudienceValidate(t *testing.T) {
 	})
 
 	t.Run("should allow full access token for regular routes", func(t *testing.T) {
-		token, err := helpers.NewAccessToken(audienceTestJWTSecret, testUser, string(models.LocalProviderType), "")
+		token, err := helpers.NewAccessToken(audienceTestJWTSecret, testUser, models.LocalProviderKey, "")
 		require.NoError(t, err)
 
 		claims, err := helpers.ParseToken(audienceTestJWTSecret, "Bearer "+token, true)
@@ -83,7 +82,7 @@ func TestAudienceValidate(t *testing.T) {
 
 	t.Run("should reject restricted token for regular routes", func(t *testing.T) {
 		token, err := helpers.NewRestrictedAccessToken(
-			audienceTestJWTSecret, testUser, configuration.AudienceMFALogin, false, nil,
+			audienceTestJWTSecret, testUser, models.LocalProviderKey, configuration.AudienceMFALogin, false, nil,
 		)
 		require.NoError(t, err)
 
@@ -107,7 +106,7 @@ func TestAudienceValidate(t *testing.T) {
 
 	t.Run("should allow restricted token for configured route", func(t *testing.T) {
 		token, err := helpers.NewRestrictedAccessToken(
-			audienceTestJWTSecret, testUser, configuration.AudienceMFALogin, false, nil,
+			audienceTestJWTSecret, testUser, models.LocalProviderKey, configuration.AudienceMFALogin, false, nil,
 		)
 		require.NoError(t, err)
 
@@ -133,7 +132,7 @@ func TestAudienceValidate(t *testing.T) {
 
 	t.Run("should reject login MFA token for password reset completion", func(t *testing.T) {
 		token, err := helpers.NewRestrictedAccessToken(
-			audienceTestJWTSecret, testUser, configuration.AudienceMFALogin, false, nil,
+			audienceTestJWTSecret, testUser, models.LocalProviderKey, configuration.AudienceMFALogin, false, nil,
 		)
 		require.NoError(t, err)
 
@@ -159,7 +158,7 @@ func TestAudienceValidate(t *testing.T) {
 
 	t.Run("should allow password reset MFA token for password reset completion", func(t *testing.T) {
 		token, err := helpers.NewRestrictedAccessToken(
-			audienceTestJWTSecret, testUser, configuration.AudienceMFAReset, true, nil,
+			audienceTestJWTSecret, testUser, models.LocalProviderKey, configuration.AudienceMFAReset, true, nil,
 		)
 		require.NoError(t, err)
 
@@ -328,14 +327,13 @@ func TestIsAudienceInList(t *testing.T) {
 
 func TestAudienceValidate_RefreshToken(t *testing.T) {
 	testUser := &models.User{
-		ID:           uuid.New(),
-		Email:        "test@example.com",
-		Role:         models.RoleUser,
-		ProviderType: models.LocalProviderType,
+		ID:    uuid.New(),
+		Email: "test@example.com",
+		Role:  models.RoleUser,
 	}
 
 	t.Run("should reject refresh token for regular routes", func(t *testing.T) {
-		token, err := helpers.NewRefreshToken(audienceTestJWTSecret, testUser, string(models.LocalProviderType), "")
+		token, err := helpers.NewRefreshToken(audienceTestJWTSecret, testUser, models.LocalProviderKey, "")
 		require.NoError(t, err)
 
 		claims, err := helpers.ParseToken(audienceTestJWTSecret, token, false)
@@ -358,7 +356,7 @@ func TestAudienceValidate_RefreshToken(t *testing.T) {
 	})
 
 	t.Run("should reject refresh token for MFA endpoints", func(t *testing.T) {
-		token, err := helpers.NewRefreshToken(audienceTestJWTSecret, testUser, string(models.LocalProviderType), "")
+		token, err := helpers.NewRefreshToken(audienceTestJWTSecret, testUser, models.LocalProviderKey, "")
 		require.NoError(t, err)
 
 		claims, err := helpers.ParseToken(audienceTestJWTSecret, token, false)
@@ -382,10 +380,9 @@ func TestAudienceValidate_RefreshToken(t *testing.T) {
 
 func TestAudienceValidate_UUIDPatternMatching(t *testing.T) {
 	testUser := &models.User{
-		ID:           uuid.New(),
-		Email:        "test@example.com",
-		Role:         models.RoleUser,
-		ProviderType: models.LocalProviderType,
+		ID:    uuid.New(),
+		Email: "test@example.com",
+		Role:  models.RoleUser,
 	}
 
 	t.Run("should match valid UUID v4 formats in password reset", func(t *testing.T) {
@@ -398,7 +395,7 @@ func TestAudienceValidate_UUIDPatternMatching(t *testing.T) {
 		for _, uuidStr := range validUUIDs {
 			t.Run("UUID: "+uuidStr, func(t *testing.T) {
 				token, err := helpers.NewRestrictedAccessToken(
-					audienceTestJWTSecret, testUser, configuration.AudienceMFAReset, true, nil,
+					audienceTestJWTSecret, testUser, models.LocalProviderKey, configuration.AudienceMFAReset, true, nil,
 				)
 				require.NoError(t, err)
 
@@ -442,7 +439,7 @@ func TestAudienceValidate_UUIDPatternMatching(t *testing.T) {
 		for _, tc := range invalidCases {
 			t.Run(tc.reason, func(t *testing.T) {
 				token, err := helpers.NewRestrictedAccessToken(
-					audienceTestJWTSecret, testUser, configuration.AudienceMFAReset, true, nil,
+					audienceTestJWTSecret, testUser, models.LocalProviderKey, configuration.AudienceMFAReset, true, nil,
 				)
 				require.NoError(t, err)
 
@@ -469,7 +466,7 @@ func TestAudienceValidate_UUIDPatternMatching(t *testing.T) {
 
 	t.Run("should match valid UUID v4 in MFA device verification", func(t *testing.T) {
 		token, err := helpers.NewRestrictedAccessToken(
-			audienceTestJWTSecret, testUser, configuration.AudienceMFALogin, false, nil,
+			audienceTestJWTSecret, testUser, models.LocalProviderKey, configuration.AudienceMFALogin, false, nil,
 		)
 		require.NoError(t, err)
 
@@ -498,15 +495,14 @@ func TestAudienceValidate_UUIDPatternMatching(t *testing.T) {
 
 func TestAudienceValidate_URLEdgeCases(t *testing.T) {
 	testUser := &models.User{
-		ID:           uuid.New(),
-		Email:        "test@example.com",
-		Role:         models.RoleUser,
-		ProviderType: models.LocalProviderType,
+		ID:    uuid.New(),
+		Email: "test@example.com",
+		Role:  models.RoleUser,
 	}
 
 	t.Run("should be case-sensitive for paths", func(t *testing.T) {
 		token, err := helpers.NewRestrictedAccessToken(
-			audienceTestJWTSecret, testUser, configuration.AudienceMFALogin, false, nil,
+			audienceTestJWTSecret, testUser, models.LocalProviderKey, configuration.AudienceMFALogin, false, nil,
 		)
 		require.NoError(t, err)
 
@@ -530,7 +526,7 @@ func TestAudienceValidate_URLEdgeCases(t *testing.T) {
 
 	t.Run("should reject trailing slash", func(t *testing.T) {
 		token, err := helpers.NewRestrictedAccessToken(
-			audienceTestJWTSecret, testUser, configuration.AudienceMFALogin, false, nil,
+			audienceTestJWTSecret, testUser, models.LocalProviderKey, configuration.AudienceMFALogin, false, nil,
 		)
 		require.NoError(t, err)
 
@@ -554,7 +550,7 @@ func TestAudienceValidate_URLEdgeCases(t *testing.T) {
 
 	t.Run("should reject double slashes", func(t *testing.T) {
 		token, err := helpers.NewRestrictedAccessToken(
-			audienceTestJWTSecret, testUser, configuration.AudienceMFALogin, false, nil,
+			audienceTestJWTSecret, testUser, models.LocalProviderKey, configuration.AudienceMFALogin, false, nil,
 		)
 		require.NoError(t, err)
 
@@ -579,10 +575,9 @@ func TestAudienceValidate_URLEdgeCases(t *testing.T) {
 
 func TestAudienceValidate_ComprehensiveMatrix(t *testing.T) {
 	testUser := &models.User{
-		ID:           uuid.New(),
-		Email:        "test@example.com",
-		Role:         models.RoleUser,
-		ProviderType: models.LocalProviderType,
+		ID:    uuid.New(),
+		Email: "test@example.com",
+		Role:  models.RoleUser,
 		MFADevices: []models.MFADevice{
 			{ID: uuid.New(), IsVerified: true},
 		},
@@ -702,19 +697,24 @@ func TestAudienceValidate_ComprehensiveMatrix(t *testing.T) {
 			switch tc.audience {
 			case configuration.AudienceAccessToken:
 				token, err = helpers.NewAccessToken(
-					audienceTestJWTSecret, testUser, string(models.LocalProviderType), "",
+					audienceTestJWTSecret, testUser, models.LocalProviderKey, "",
 				)
 			case configuration.AudienceMFALogin:
 				token, err = helpers.NewRestrictedAccessToken(
-					audienceTestJWTSecret, testUser, configuration.AudienceMFALogin, false, nil,
+					audienceTestJWTSecret,
+					testUser,
+					models.LocalProviderKey,
+					configuration.AudienceMFALogin,
+					false,
+					nil,
 				)
 			case configuration.AudienceMFAReset:
 				token, err = helpers.NewRestrictedAccessToken(
-					audienceTestJWTSecret, testUser, configuration.AudienceMFAReset, true, nil,
+					audienceTestJWTSecret, testUser, models.LocalProviderKey, configuration.AudienceMFAReset, true, nil,
 				)
 			case configuration.AudienceRefreshToken:
 				token, err = helpers.NewRefreshToken(
-					audienceTestJWTSecret, testUser, string(models.LocalProviderType), "",
+					audienceTestJWTSecret, testUser, models.LocalProviderKey, "",
 				)
 			}
 			require.NoError(t, err)

@@ -16,18 +16,28 @@ const (
 )
 
 type User struct {
-	ID             uuid.UUID      `gorm:"default:(-)"                                              json:"id"`
-	FirstName      string         `gorm:"default:null"                                             json:"first_name"`
-	LastName       string         `gorm:"default:null"                                             json:"last_name"`
-	Email          string         `gorm:"not null;default:null;uniqueIndex:idx_email_provider_key" json:"email"`
-	HashedPassword string         `gorm:"default:null"                                             json:"-"`
-	ProviderType   ProviderType   `gorm:"not null"                                                 json:"provider_type"`
-	ProviderKey    string         `gorm:"not null;uniqueIndex:idx_email_provider_key"              json:"provider_key"`
-	Role           Role           `gorm:"not null"                                                 json:"role"`
-	CreatedAt      time.Time      `                                                                json:"created_at"`
-	UpdatedAt      time.Time      `                                                                json:"updated_at"`
-	DeletedAt      gorm.DeletedAt `gorm:"index"                                                    json:"-"`
-	MFADevices     []MFADevice    `gorm:"foreignKey:UserID"                                        json:"-"`
+	ID             uuid.UUID      `gorm:"default:(-)"           json:"id"`
+	FirstName      string         `gorm:"default:null"          json:"first_name"`
+	LastName       string         `gorm:"default:null"          json:"last_name"`
+	Email          string         `gorm:"not null;default:null" json:"email"`
+	HashedPassword string         `gorm:"default:null"          json:"-"`
+	ProviderType   ProviderType   `gorm:"-"                     json:"provider_type"`
+	Role           Role           `gorm:"not null"              json:"role"`
+	CreatedAt      time.Time      `                             json:"created_at"`
+	UpdatedAt      time.Time      `                             json:"updated_at"`
+	DeletedAt      gorm.DeletedAt `gorm:"index"                 json:"-"`
+	MFADevices     []MFADevice    `gorm:"foreignKey:UserID"     json:"-"`
+	Identities     []UserIdentity `gorm:"foreignKey:UserID"     json:"-"`
+}
+
+type UserIdentity struct {
+	ID           uuid.UUID    `gorm:"default:(-)"`
+	UserID       uuid.UUID    `gorm:"not null"`
+	ProviderKey  string       `gorm:"not null"`
+	ProviderType ProviderType `gorm:"not null"`
+	Issuer       string       `gorm:"not null"`
+	Subject      string       `gorm:"default:null"`
+	CreatedAt    time.Time
 }
 
 type UserListItem struct {
@@ -36,7 +46,6 @@ type UserListItem struct {
 	LastName     string       `json:"last_name"`
 	Email        string       `json:"email"`
 	ProviderType ProviderType `json:"provider_type"`
-	ProviderKey  string       `json:"provider_key"`
 	Role         Role         `json:"role"`
 	CreatedAt    time.Time    `json:"created_at"`
 	UpdatedAt    time.Time    `json:"updated_at"`
@@ -46,6 +55,14 @@ type UserListItem struct {
 func (u *User) BeforeSave(_ *gorm.DB) error {
 	u.Email = NormalizeEmail(u.Email)
 	return nil
+}
+
+// Provider requires Identities to be preloaded.
+func (u *User) Provider() ProviderType {
+	if len(u.Identities) == 0 {
+		return LocalProviderType
+	}
+	return u.Identities[0].ProviderType
 }
 
 func (u *User) HasMFAEnabled() bool {

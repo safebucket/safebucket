@@ -124,7 +124,7 @@ func (s MFAService) AddDevice(
 			)
 		}
 	} else {
-		if err = s.verifyAddDeviceStepUp(logger, &user, body.Password, body.Code); err != nil {
+		if err = s.verifyAddDeviceStepUp(logger, &user, claims.Provider, body.Password, body.Code); err != nil {
 			return models.MFADeviceSetupResponse{}, err
 		}
 	}
@@ -332,10 +332,10 @@ func (s MFAService) VerifyDevice(
 		zap.String("device_id", deviceID.String()))
 
 	if claims.AudienceString() == configuration.AudienceMFAReset {
-		return mfa.ContinueMFAReset(logger, s.AuthConfig, isSecure, &user, claims.ChallengeID)
+		return mfa.ContinueMFAReset(logger, s.AuthConfig, isSecure, &user, claims.Provider, claims.ChallengeID)
 	}
 
-	tokens, err := session.Start(logger, s.AuthConfig, s.Cache, &user)
+	tokens, err := session.Start(logger, s.AuthConfig, s.Cache, &user, claims.Provider)
 	if err != nil {
 		return handlers.AuthFlowResult{}, err
 	}
@@ -343,7 +343,7 @@ func (s MFAService) VerifyDevice(
 	return handlers.AuthFlowResult{
 		Status:  http.StatusOK,
 		Body:    models.AuthLoginResponse{},
-		Cookies: handlers.BuildAuthCookies(isSecure, tokens.AccessToken, tokens.RefreshToken, user.ProviderKey),
+		Cookies: handlers.BuildAuthCookies(isSecure, tokens.AccessToken, tokens.RefreshToken, claims.Provider),
 	}, nil
 }
 
@@ -445,7 +445,7 @@ func (s MFAService) RemoveDevice(
 	}
 	stepUpDone := device.IsVerified
 	if stepUpDone {
-		if err = s.verifyMFAStepUp(logger, &user, body.Password, body.Code); err != nil {
+		if err = s.verifyMFAStepUp(logger, &user, claims.Provider, body.Password, body.Code); err != nil {
 			return err
 		}
 	}
@@ -510,11 +510,13 @@ func (s MFAService) RemoveDevice(
 	})
 }
 
-func (s MFAService) verifyMFAStepUp(logger *zap.Logger, user *models.User, password, code string) error {
-	if user.ProviderType == models.OIDCProviderType {
+func (s MFAService) verifyMFAStepUp(
+	logger *zap.Logger, user *models.User, providerKey, password, code string,
+) error {
+	if s.Providers[providerKey].Type == models.OIDCProviderType {
 		return s.verifyTOTPStepUp(logger, user, code)
 	}
-	return s.verifyProviderPassword(logger, user, password)
+	return s.verifyProviderPassword(logger, user, providerKey, password)
 }
 
 func (s MFAService) verifyTOTPStepUp(logger *zap.Logger, user *models.User, code string) error {
@@ -551,8 +553,10 @@ func (s MFAService) verifyTOTPStepUp(logger *zap.Logger, user *models.User, code
 	return apierrors.New(http.StatusUnauthorized, apierrors.CodeInvalidMFACode)
 }
 
-func (s MFAService) verifyAddDeviceStepUp(logger *zap.Logger, user *models.User, password, code string) error {
-	if user.ProviderType == models.OIDCProviderType {
+func (s MFAService) verifyAddDeviceStepUp(
+	logger *zap.Logger, user *models.User, providerKey, password, code string,
+) error {
+	if s.Providers[providerKey].Type == models.OIDCProviderType {
 		verifiedCount, err := sql.CountVerifiedMFADevices(s.DB, user.ID)
 		if err != nil {
 			logger.Error("Failed to count verified MFA devices for step-up", zap.Error(err))
@@ -563,11 +567,14 @@ func (s MFAService) verifyAddDeviceStepUp(logger *zap.Logger, user *models.User,
 		}
 		return s.verifyTOTPStepUp(logger, user, code)
 	}
-	return s.verifyProviderPassword(logger, user, password)
+	return s.verifyProviderPassword(logger, user, providerKey, password)
 }
 
-func (s MFAService) verifyProviderPassword(logger *zap.Logger, user *models.User, password string) error {
-	switch user.ProviderType {
+func (s MFAService) verifyProviderPassword(
+	logger *zap.Logger, user *models.User, providerKey, password string,
+) error {
+	provider := s.Providers[providerKey]
+	switch provider.Type {
 	case models.LocalProviderType:
 		if password == "" {
 			return apierrors.New(http.StatusBadRequest, apierrors.CodeBadRequest)
@@ -587,9 +594,8 @@ func (s MFAService) verifyProviderPassword(logger *zap.Logger, user *models.User
 		if strings.TrimSpace(password) == "" {
 			return apierrors.New(http.StatusBadRequest, apierrors.CodeBadRequest)
 		}
-		provider, ok := s.Providers[user.ProviderKey]
-		if !ok || provider.Type != models.LDAPProviderType || provider.LDAPConfig == nil {
-			logger.Error("LDAP provider not found for MFA re-auth", zap.String("provider", user.ProviderKey))
+		if provider.LDAPConfig == nil {
+			logger.Error("LDAP provider not found for MFA re-auth", zap.String("provider", providerKey))
 			return apierrors.New(http.StatusInternalServerError, apierrors.CodeInternalServerError)
 		}
 		if _, err := ldapclient.AuthenticateAndFetch(*provider.LDAPConfig, user.Email, password); err != nil {
@@ -598,7 +604,7 @@ func (s MFAService) verifyProviderPassword(logger *zap.Logger, user *models.User
 				return apierrors.New(http.StatusUnauthorized, apierrors.CodeInvalidPassword)
 			}
 			logger.Error("LDAP re-auth failed for MFA operation",
-				zap.String("provider", user.ProviderKey), zap.Error(err))
+				zap.String("provider", providerKey), zap.Error(err))
 			return apierrors.New(http.StatusServiceUnavailable, apierrors.CodeAuthProviderUnavailable)
 		}
 		return nil
@@ -608,8 +614,7 @@ func (s MFAService) verifyProviderPassword(logger *zap.Logger, user *models.User
 		return apierrors.New(http.StatusInternalServerError, apierrors.CodeInternalServerError)
 
 	default:
-		logger.Error("Unsupported provider type for password MFA re-auth",
-			zap.String("provider_type", string(user.ProviderType)))
+		logger.Error("Unsupported provider for password MFA re-auth", zap.String("provider", providerKey))
 		return apierrors.New(http.StatusInternalServerError, apierrors.CodeInternalServerError)
 	}
 }

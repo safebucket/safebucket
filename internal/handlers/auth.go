@@ -12,6 +12,7 @@ import (
 	"github.com/safebucket/safebucket/internal/tracing"
 
 	"github.com/go-chi/chi/v5"
+	"go.opentelemetry.io/otel/trace"
 	"go.uber.org/zap"
 	"golang.org/x/oauth2"
 )
@@ -61,6 +62,12 @@ func OpenIDBeginHandler(openidBegin OpenIDBeginFunc) http.HandlerFunc {
 	}
 }
 
+func redirectError(span trace.Span, w http.ResponseWriter, r *http.Request, webURL string, err error) {
+	status, code := resolveError(err)
+	recordError(span, err, status)
+	http.Redirect(w, r, fmt.Sprintf("%s/auth/login?error=%s", webURL, code), http.StatusFound)
+}
+
 func OpenIDCallbackHandler(webURL string, cookieSecureForce bool, openidCallback OpenIDCallbackFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		ctx, span := tracing.StartSpan(r.Context(), "handlers.OpenIDCallback")
@@ -69,29 +76,29 @@ func OpenIDCallbackHandler(webURL string, cookieSecureForce bool, openidCallback
 
 		providerName, err := providerKeyFromURL(r)
 		if err != nil {
-			WriteError(span, w, err)
+			redirectError(span, w, r, webURL, err)
 			return
 		}
 
 		state, err := r.Cookie("state")
 		if err != nil {
-			h.RespondWithError(w, http.StatusBadRequest, []string{apierrors.CodeOIDCStateNotFound})
+			redirectError(span, w, r, webURL, apierrors.New(http.StatusBadRequest, apierrors.CodeOIDCStateNotFound))
 			return
 		}
 		if r.URL.Query().Get("state") != state.Value {
-			h.RespondWithError(w, http.StatusBadRequest, []string{apierrors.CodeOIDCStateMismatch})
+			redirectError(span, w, r, webURL, apierrors.New(http.StatusBadRequest, apierrors.CodeOIDCStateMismatch))
 			return
 		}
 
 		nonce, err := r.Cookie("nonce")
 		if err != nil {
-			h.RespondWithError(w, http.StatusBadRequest, []string{apierrors.CodeOIDCNonceNotFound})
+			redirectError(span, w, r, webURL, apierrors.New(http.StatusBadRequest, apierrors.CodeOIDCNonceNotFound))
 			return
 		}
 
 		verifier, err := r.Cookie("code_verifier")
 		if err != nil {
-			h.RespondWithError(w, http.StatusBadRequest, []string{apierrors.CodeOIDCVerifierNotFound})
+			redirectError(span, w, r, webURL, apierrors.New(http.StatusBadRequest, apierrors.CodeOIDCVerifierNotFound))
 			return
 		}
 
@@ -106,7 +113,7 @@ func OpenIDCallbackHandler(webURL string, cookieSecureForce bool, openidCallback
 			verifier.Value,
 		)
 		if err != nil {
-			WriteError(span, w, err)
+			redirectError(span, w, r, webURL, err)
 			return
 		}
 

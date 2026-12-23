@@ -65,7 +65,10 @@ func TestLDAPMFARequiredEnforced(t *testing.T) {
 
 			var user models.User
 			require.NoError(t, app.DB().Where("email = ?", ldapUserEmail).First(&user).Error)
-			assert.Equal(t, models.LDAPProviderType, user.ProviderType)
+			var identity models.UserIdentity
+			require.NoError(t, app.DB().Where("user_id = ?", user.ID).First(&identity).Error)
+			assert.Equal(t, models.LDAPProviderType, identity.ProviderType)
+			assert.Equal(t, ldapUserEmail, identity.Subject)
 
 			status, access, mfaToken = ldapLogin(t, app)
 			require.Equal(t, http.StatusOK, status)
