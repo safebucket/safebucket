@@ -3,6 +3,7 @@ package sql
 import (
 	"errors"
 	"net/http"
+	"strings"
 
 	apierrors "github.com/safebucket/safebucket/internal/errors"
 	"github.com/safebucket/safebucket/internal/models"
@@ -85,4 +86,34 @@ func CreateUserWithInvites(
 
 		return nil
 	})
+}
+
+func SearchUsers(
+	db *gorm.DB,
+	callerEmail string,
+	domains []string,
+	search string,
+) ([]models.UserSearchResult, error) {
+	var results []models.UserSearchResult
+	prefix := search + "%"
+
+	allowedDomains := db
+	for _, domain := range domains {
+		allowedDomains = allowedDomains.Or("email LIKE ?", "%@"+strings.ToLower(domain))
+	}
+
+	err := db.Model(&models.User{}).
+		Select("MIN(first_name) AS first_name, MIN(last_name) AS last_name, email").
+		Where("role <> ? AND email <> ?", models.RoleGuest, callerEmail).
+		Where(
+			"LOWER(first_name) LIKE LOWER(?) OR LOWER(last_name) LIKE LOWER(?) OR email LIKE LOWER(?)",
+			prefix, prefix, prefix,
+		).
+		Where(allowedDomains).
+		Group("email").
+		Order("email").
+		Limit(10).
+		Find(&results).Error
+
+	return results, err
 }

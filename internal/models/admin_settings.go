@@ -26,6 +26,7 @@ type AppSettings struct {
 	TrashRetentionDays    int    `json:"trash_retention_days"`
 	MaxFileVersions       int    `json:"max_file_versions"`
 	AllowRedirectDownload bool   `json:"allow_redirect_download"`
+	AllowUserSearch       bool   `json:"allow_user_search"`
 	TLSEnabled            bool   `json:"tls_enabled"`
 }
 

@@ -4,6 +4,8 @@ import (
 	"net/http"
 	"strings"
 
+	"github.com/go-chi/chi/v5"
+	"github.com/google/uuid"
 	"github.com/safebucket/safebucket/internal/activity"
 	"github.com/safebucket/safebucket/internal/configuration"
 	apierrors "github.com/safebucket/safebucket/internal/errors"
@@ -14,9 +16,6 @@ import (
 	"github.com/safebucket/safebucket/internal/models"
 	"github.com/safebucket/safebucket/internal/outbox"
 	"github.com/safebucket/safebucket/internal/rbac"
-
-	"github.com/go-chi/chi/v5"
-	"github.com/google/uuid"
 	"go.uber.org/zap"
 	"gorm.io/gorm"
 )
@@ -232,7 +231,13 @@ func (s BucketMemberService) addMember(
 ) {
 	err := s.DB.Transaction(func(tx *gorm.DB) error {
 		var invitee models.User
-		result := tx.Where("email = ?", invite.Email).Find(&invitee)
+		result := tx.Where("email = ?", invite.Email).
+			Order("role = 'guest', created_at, id").
+			Limit(1).
+			Find(&invitee)
+		if result.Error != nil {
+			return result.Error
+		}
 
 		if result.RowsAffected == 0 {
 			inviteRecord := models.Invite{
