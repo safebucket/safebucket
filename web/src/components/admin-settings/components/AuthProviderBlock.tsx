@@ -74,6 +74,11 @@ export function AuthProviderBlock({
           <TextValue value={provider.attribute_email} />
         </SettingRow>
       )}
+      {provider.attribute_unique_id && (
+        <SettingRow label={t("admin.settings.fields.attribute_unique_id")}>
+          <TextValue value={provider.attribute_unique_id} />
+        </SettingRow>
+      )}
       {provider.start_tls !== undefined && (
         <SettingRow label={t("admin.settings.fields.start_tls")}>
           <BoolValue value={provider.start_tls} />

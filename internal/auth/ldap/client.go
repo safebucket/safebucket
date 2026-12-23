@@ -5,10 +5,12 @@ import (
 	"errors"
 	"fmt"
 	"net"
+	"slices"
 	"strings"
 	"time"
 
 	"github.com/go-ldap/ldap/v3"
+	"github.com/google/uuid"
 )
 
 var (
@@ -17,6 +19,8 @@ var (
 )
 
 const (
+	entryUUIDAttribute      = "entryUUID"
+	objectGUIDAttribute     = "objectGUID"
 	defaultEmailAttribute   = "mail"
 	defaultConnectTimeoutMS = 5000
 )
@@ -34,12 +38,14 @@ type Config struct {
 }
 
 type AttributeMap struct {
-	Email string
+	Email    string
+	UniqueID string
 }
 
 type User struct {
-	DN    string
-	Email string
+	DN       string
+	Email    string
+	UniqueID string
 }
 
 func AuthenticateAndFetch(cfg Config, username, password string) (User, error) {
@@ -58,6 +64,11 @@ func AuthenticateAndFetch(cfg Config, username, password string) (User, error) {
 		emailAttr = defaultEmailAttribute
 	}
 
+	uniqueIDAttrs := []string{entryUUIDAttribute, objectGUIDAttribute}
+	if cfg.AttributeMap.UniqueID != "" {
+		uniqueIDAttrs = []string{cfg.AttributeMap.UniqueID}
+	}
+
 	filter := fmt.Sprintf(cfg.UserFilter, ldap.EscapeFilter(username))
 	searchReq := ldap.NewSearchRequest(
 		cfg.BaseDN,
@@ -67,7 +78,7 @@ func AuthenticateAndFetch(cfg Config, username, password string) (User, error) {
 		0, // time limit
 		false,
 		filter,
-		[]string{"dn", emailAttr},
+		append([]string{"dn", emailAttr}, uniqueIDAttrs...),
 		nil,
 	)
 
@@ -95,7 +106,32 @@ func AuthenticateAndFetch(cfg Config, username, password string) (User, error) {
 		return User{}, fmt.Errorf("%w: user entry is missing the %q attribute", ErrServiceUnavailable, emailAttr)
 	}
 
-	return User{DN: userDN, Email: email}, nil
+	return User{DN: userDN, Email: email, UniqueID: uniqueID(entry, uniqueIDAttrs)}, nil
+}
+
+func uniqueID(entry *ldap.Entry, attributes []string) string {
+	for _, attribute := range attributes {
+		value := entry.GetEqualFoldRawAttributeValue(attribute)
+		if strings.EqualFold(attribute, objectGUIDAttribute) {
+			value = []byte(formatObjectGUID(value))
+		}
+		if len(value) > 0 {
+			return string(value)
+		}
+	}
+	return ""
+}
+
+// formatObjectGUID converts Active Directory's binary GUID, whose first three groups are little-endian.
+func formatObjectGUID(raw []byte) string {
+	guid, err := uuid.FromBytes(raw)
+	if err != nil {
+		return ""
+	}
+	slices.Reverse(guid[0:4])
+	slices.Reverse(guid[4:6])
+	slices.Reverse(guid[6:8])
+	return guid.String()
 }
 
 func VerifyServiceBind(cfg Config) error {

@@ -1091,6 +1091,7 @@
         "base_dn": "Base DN",
         "user_filter": "Filtre utilisateur",
         "attribute_email": "Attribut e-mail",
+        "attribute_unique_id": "Attribut d'identifiant unique",
         "start_tls": "StartTLS",
         "tls_insecure_skip": "Ignorer la vérification TLS",
         "profiling": "Profilage",

@@ -120,6 +120,7 @@ type AuthProviderSettings struct {
 	StartTLS             *bool    `json:"start_tls,omitempty"`
 	TLSInsecureSkip      *bool    `json:"tls_insecure_skip,omitempty"`
 	AttributeEmail       string   `json:"attribute_email,omitempty"`
+	AttributeUniqueID    string   `json:"attribute_unique_id,omitempty"`
 }
 
 type ObservabilitySettings struct {
