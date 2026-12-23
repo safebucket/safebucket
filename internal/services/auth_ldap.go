@@ -36,10 +36,17 @@ func (s AuthService) LDAPLogin(
 	}
 
 	email := models.NormalizeEmail(ldapUser.Email)
+	subject := ldapUser.UniqueID
+	if subject == "" {
+		logger.Warn("LDAP entry has no unique ID attribute, identifying the user by email",
+			zap.String("provider", providerKey), zap.String("dn", ldapUser.DN))
+		subject = email
+	}
+
 	user, err := sql.ResolveIdentity(logger, s.DB, models.UserIdentity{
 		ProviderKey:  providerKey,
 		ProviderType: models.LDAPProviderType,
-		Subject:      email,
+		Subject:      subject,
 	}, models.User{Email: email})
 	if err != nil {
 		return handlers.AuthFlowResult{}, identityError(logger, providerKey, err)

@@ -11,6 +11,7 @@ import (
 	"github.com/safebucket/safebucket/internal/models"
 	"github.com/safebucket/safebucket/internal/tests/integration/bootstrap"
 
+	"github.com/google/uuid"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -68,7 +69,7 @@ func TestLDAPMFARequiredEnforced(t *testing.T) {
 			var identity models.UserIdentity
 			require.NoError(t, app.DB().Where("user_id = ?", user.ID).First(&identity).Error)
 			assert.Equal(t, models.LDAPProviderType, identity.ProviderType)
-			assert.Equal(t, ldapUserEmail, identity.Subject)
+			assert.NoError(t, uuid.Validate(identity.Subject), "the subject is the directory's entryUUID")
 
 			status, access, mfaToken = ldapLogin(t, app)
 			require.Equal(t, http.StatusOK, status)
