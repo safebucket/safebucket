@@ -48,24 +48,26 @@ func ResolveIdentity(
 		}
 
 		if found {
-			if existing.Subject == "" {
+			if existing.Subject != identity.Subject {
 				claim := models.UserIdentity{Issuer: identity.Issuer, Subject: identity.Subject}
 				if err = tx.Model(&existing).Updates(claim).Error; err != nil {
 					return err
 				}
 			}
+			email := user.Email
 			user = models.User{}
-			return tx.Preload("MFADevices", "is_verified = ?", true).
-				Where("id = ?", existing.UserID).First(&user).Error
+			if err = tx.Preload("MFADevices", "is_verified = ?", true).
+				Where("id = ?", existing.UserID).First(&user).Error; err != nil {
+				return err
+			}
+			return refreshEmail(logger, tx, &user, email)
 		}
 
-		var sameEmail int64
-		if err = tx.Model(&models.User{}).
-			Where("email = ?", models.NormalizeEmail(user.Email)).
-			Count(&sameEmail).Error; err != nil {
+		taken, err := emailTaken(tx, user.Email)
+		if err != nil {
 			return err
 		}
-		if sameEmail > 0 {
+		if taken {
 			return apierrors.New(http.StatusConflict, apierrors.CodeAccountExistsOtherProvider)
 		}
 
@@ -91,12 +93,38 @@ func findIdentity(tx *gorm.DB, identity models.UserIdentity, email string) (mode
 		return existing, result.RowsAffected > 0, result.Error
 	}
 
-	// Accounts created before identities were stored have no subject until their next login.
-	result = tx.Where(`provider_key = ? AND subject IS NULL
+	// Accounts without a unique ID are matched by email until their next login.
+	email = models.NormalizeEmail(email)
+	result = tx.Where(`provider_key = ? AND (subject IS NULL OR (provider_type = ? AND subject = ?))
 AND user_id IN (SELECT id FROM users WHERE email = ? AND deleted_at IS NULL)`,
-		identity.ProviderKey, models.NormalizeEmail(email)).
+		identity.ProviderKey, models.LDAPProviderType, email, email).
 		Find(&existing)
 	return existing, result.RowsAffected > 0, result.Error
+}
+
+func emailTaken(tx *gorm.DB, email string) (bool, error) {
+	var count int64
+	err := tx.Model(&models.User{}).Where("email = ?", models.NormalizeEmail(email)).Count(&count).Error
+	return count > 0, err
+}
+
+func refreshEmail(logger *zap.Logger, tx *gorm.DB, user *models.User, email string) error {
+	email = models.NormalizeEmail(email)
+	if email == user.Email {
+		return nil
+	}
+
+	taken, err := emailTaken(tx, email)
+	if err != nil {
+		return err
+	}
+	if taken {
+		logger.Warn("Email changed at the provider but belongs to another account, keeping the previous one",
+			zap.String("user_id", user.ID.String()))
+		return nil
+	}
+
+	return tx.Model(user).Update("email", email).Error
 }
 
 func CreateUserWithInvites(

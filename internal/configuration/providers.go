@@ -131,7 +131,8 @@ func LoadProviders(
 				BaseDN:       providerCfg.LDAP.BaseDN,
 				UserFilter:   providerCfg.LDAP.UserFilter,
 				AttributeMap: ldapclient.AttributeMap{
-					Email: providerCfg.LDAP.AttributeMap.Email,
+					Email:    providerCfg.LDAP.AttributeMap.Email,
+					UniqueID: providerCfg.LDAP.AttributeMap.UniqueID,
 				},
 				StartTLS:         providerCfg.LDAP.StartTLS,
 				TLSInsecureSkip:  providerCfg.LDAP.TLSInsecureSkip,
