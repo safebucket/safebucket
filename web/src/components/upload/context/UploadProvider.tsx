@@ -78,6 +78,7 @@ export const UploadProvider = ({ children }: { children: React.ReactNode }) => {
         cleanupStarted: false,
       };
       runtimesRef.current.set(uploadId, runtime);
+      let succeeded = false;
 
       try {
         const presignedUpload = await api.post<IUploadPresign>(
@@ -123,8 +124,10 @@ export const UploadProvider = ({ children }: { children: React.ReactNode }) => {
 
         abortController.signal.throwIfAborted();
 
+        succeeded = true;
         return { uploadId, bucketId };
       } finally {
+        if (!succeeded) cleanupUploadTarget(runtime);
         runtimesRef.current.delete(uploadId);
       }
     },
