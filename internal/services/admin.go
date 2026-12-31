@@ -168,6 +168,11 @@ func (s AdminService) GetBucketList(
 			Where("bucket_id = ?", bucket.ID).
 			Count(&memberCount)
 
+		var teamCount int64
+		s.DB.Model(&models.TeamBucket{}).
+			Where("bucket_id = ?", bucket.ID).
+			Count(&teamCount)
+
 		var fileCount int64
 		s.DB.Model(&models.File{}).
 			Where("bucket_id = ? AND status = ?", bucket.ID, models.FileStatusUploaded).
@@ -186,6 +191,7 @@ func (s AdminService) GetBucketList(
 			UpdatedAt:   bucket.UpdatedAt,
 			Creator:     creator.ToActivity(),
 			MemberCount: memberCount,
+			TeamCount:   teamCount,
 			FileCount:   fileCount,
 			Size:        size,
 		}

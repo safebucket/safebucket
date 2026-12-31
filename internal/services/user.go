@@ -10,6 +10,7 @@ import (
 	m "github.com/safebucket/safebucket/internal/middlewares"
 	"github.com/safebucket/safebucket/internal/models"
 	"github.com/safebucket/safebucket/internal/notifier"
+	"github.com/safebucket/safebucket/internal/rbac"
 	"github.com/safebucket/safebucket/internal/sql"
 
 	"github.com/alexedwards/argon2id"
@@ -114,7 +115,7 @@ func (s UserService) UpdateUser(
 }
 
 func (s UserService) GetUserStats(
-	_ *zap.Logger,
+	logger *zap.Logger,
 	_ models.UserClaims,
 	ids uuid.UUIDs,
 ) (models.UserStatsResponse, error) {
@@ -126,21 +127,27 @@ func (s UserService) GetUserStats(
 		return models.UserStatsResponse{}, apierrors.New(http.StatusNotFound, apierrors.CodeUserNotFound)
 	}
 
-	var totalBuckets int64
-	s.DB.Model(&models.Membership{}).
-		Joins("INNER JOIN buckets ON memberships.bucket_id = buckets.id").
-		Where("memberships.user_id = ? AND memberships.deleted_at IS NULL AND buckets.deleted_at IS NULL", userID).
-		Count(&totalBuckets)
+	accessible, err := rbac.GetAccessibleBucketIDs(s.DB, userID)
+	if err != nil {
+		logger.Error("Failed to get accessible buckets", zap.Error(err))
+		return models.UserStatsResponse{}, apierrors.New(
+			http.StatusInternalServerError,
+			apierrors.CodeInternalServerError,
+		)
+	}
+
+	var bucketIDs []uuid.UUID
+	if len(accessible) > 0 {
+		s.DB.Model(&models.Bucket{}).Where("id IN ?", accessible).Pluck("id", &bucketIDs)
+	}
 
 	var totalFiles int64
-	s.DB.Model(&models.File{}).
-		Joins("INNER JOIN memberships ON files.bucket_id = memberships.bucket_id").
-		Joins("INNER JOIN buckets ON files.bucket_id = buckets.id").
-		Where("memberships.user_id = ? AND memberships.deleted_at IS NULL AND buckets.deleted_at IS NULL", userID).
-		Count(&totalFiles)
+	if len(bucketIDs) > 0 {
+		s.DB.Model(&models.File{}).Where("bucket_id IN ?", bucketIDs).Count(&totalFiles)
+	}
 
 	return models.UserStatsResponse{
 		TotalFiles:   int(totalFiles),
-		TotalBuckets: int(totalBuckets),
+		TotalBuckets: len(bucketIDs),
 	}, nil
 }

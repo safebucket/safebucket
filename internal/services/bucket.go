@@ -159,7 +159,7 @@ func (s BucketService) GetBucketList(
 		return []models.Bucket{}
 	}
 
-	memberships, err := rbac.GetUserBuckets(s.DB, user.UserID)
+	bucketIDs, err := rbac.GetAccessibleBucketIDs(s.DB, user.UserID)
 	if err != nil {
 		logger.Error(
 			"Error retrieving user buckets",
@@ -167,11 +167,6 @@ func (s BucketService) GetBucketList(
 			zap.String("user_id", user.UserID.String()),
 		)
 		return []models.Bucket{}
-	}
-
-	var bucketIDs []uuid.UUID
-	for _, membership := range memberships {
-		bucketIDs = append(bucketIDs, membership.BucketID)
 	}
 
 	if len(bucketIDs) == 0 {
@@ -188,7 +183,7 @@ func (s BucketService) GetBucketList(
 
 func (s BucketService) GetBucket(
 	logger *zap.Logger,
-	_ models.UserClaims,
+	user models.UserClaims,
 	ids uuid.UUIDs,
 ) (models.Bucket, error) {
 	bucketID := ids[0]
@@ -196,6 +191,11 @@ func (s BucketService) GetBucket(
 	bucket, err := sql.GetBucketByID(s.DB, bucketID)
 	if err != nil {
 		return bucket, err
+	}
+	bucket.CurrentUserGroup, err = rbac.GetEffectiveGroup(s.DB, user.UserID, bucketID)
+	if err != nil {
+		logger.Error("Failed to get the current user's group", zap.Error(err))
+		return bucket, apierrors.New(http.StatusInternalServerError, apierrors.CodeInternalServerError)
 	}
 	bucket.Files = []models.File{}
 	bucket.Folders = []models.Folder{}
@@ -334,15 +334,15 @@ func (s BucketService) GetActivity(
 	_ uuid.UUIDs,
 	query models.ActivityQueryParams,
 ) (models.Page[map[string]any], error) {
-	memberships, err := rbac.GetUserBuckets(s.DB, user.UserID)
+	accessible, err := rbac.GetAccessibleBucketIDs(s.DB, user.UserID)
 	if err != nil {
 		logger.Error("Error retrieving user buckets", zap.Error(err))
 		return models.Page[map[string]any]{}, err
 	}
 
-	bucketIDs := make([]string, 0, len(memberships))
-	for _, membership := range memberships {
-		bucketIDs = append(bucketIDs, membership.BucketID.String())
+	bucketIDs := make([]string, 0, len(accessible))
+	for _, id := range accessible {
+		bucketIDs = append(bucketIDs, id.String())
 	}
 
 	if len(bucketIDs) == 0 {

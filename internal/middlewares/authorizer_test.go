@@ -5,7 +5,6 @@ import (
 	"database/sql"
 	"net/http"
 	"net/http/httptest"
-	"regexp"
 	"testing"
 
 	"github.com/safebucket/safebucket/internal/models"
@@ -164,10 +163,9 @@ func TestAuthorizeGroup(t *testing.T) {
 			hasMembership:  true,
 			expectedStatus: http.StatusOK,
 			setupMockQueries: func(mock sqlmock.Sqlmock) {
-				rows := sqlmock.NewRows([]string{"id", "user_id", "bucket_id", "group"}).
-					AddRow(uuid.New(), userID, bucketID, models.GroupOwner)
-				mock.ExpectQuery(regexp.QuoteMeta(`SELECT * FROM "memberships" WHERE (user_id = $1 AND bucket_id = $2) AND "memberships"."deleted_at" IS NULL ORDER BY "memberships"."id" LIMIT $3`)).
-					WithArgs(userID, bucketID, 1).
+				rows := sqlmock.NewRows([]string{"group"}).AddRow(models.GroupOwner)
+				mock.ExpectQuery(`SELECT "group" FROM memberships`).
+					WithArgs(userID, bucketID, userID, bucketID).
 					WillReturnRows(rows)
 			},
 		},
@@ -182,10 +180,9 @@ func TestAuthorizeGroup(t *testing.T) {
 			hasMembership:  true,
 			expectedStatus: http.StatusOK,
 			setupMockQueries: func(mock sqlmock.Sqlmock) {
-				rows := sqlmock.NewRows([]string{"id", "user_id", "bucket_id", "group"}).
-					AddRow(uuid.New(), userID, bucketID, models.GroupContributor)
-				mock.ExpectQuery(regexp.QuoteMeta(`SELECT * FROM "memberships" WHERE (user_id = $1 AND bucket_id = $2) AND "memberships"."deleted_at" IS NULL ORDER BY "memberships"."id" LIMIT $3`)).
-					WithArgs(userID, bucketID, 1).
+				rows := sqlmock.NewRows([]string{"group"}).AddRow(models.GroupContributor)
+				mock.ExpectQuery(`SELECT "group" FROM memberships`).
+					WithArgs(userID, bucketID, userID, bucketID).
 					WillReturnRows(rows)
 			},
 		},
@@ -201,10 +198,9 @@ func TestAuthorizeGroup(t *testing.T) {
 			expectedStatus: http.StatusForbidden,
 			expectedErrors: []string{"FORBIDDEN"},
 			setupMockQueries: func(mock sqlmock.Sqlmock) {
-				rows := sqlmock.NewRows([]string{"id", "user_id", "bucket_id", "group"}).
-					AddRow(uuid.New(), userID, bucketID, models.GroupViewer)
-				mock.ExpectQuery(regexp.QuoteMeta(`SELECT * FROM "memberships" WHERE (user_id = $1 AND bucket_id = $2) AND "memberships"."deleted_at" IS NULL ORDER BY "memberships"."id" LIMIT $3`)).
-					WithArgs(userID, bucketID, 1).
+				rows := sqlmock.NewRows([]string{"group"}).AddRow(models.GroupViewer)
+				mock.ExpectQuery(`SELECT "group" FROM memberships`).
+					WithArgs(userID, bucketID, userID, bucketID).
 					WillReturnRows(rows)
 			},
 		},
@@ -219,9 +215,9 @@ func TestAuthorizeGroup(t *testing.T) {
 			expectedStatus: http.StatusForbidden,
 			expectedErrors: []string{"FORBIDDEN"},
 			setupMockQueries: func(mock sqlmock.Sqlmock) {
-				mock.ExpectQuery(regexp.QuoteMeta(`SELECT * FROM "memberships" WHERE (user_id = $1 AND bucket_id = $2) AND "memberships"."deleted_at" IS NULL ORDER BY "memberships"."id" LIMIT $3`)).
-					WithArgs(userID, bucketID, 1).
-					WillReturnRows(sqlmock.NewRows([]string{"id", "user_id", "bucket_id", "group"}))
+				mock.ExpectQuery(`SELECT "group" FROM memberships`).
+					WithArgs(userID, bucketID, userID, bucketID).
+					WillReturnRows(sqlmock.NewRows([]string{"group"}))
 			},
 		},
 		{
@@ -259,8 +255,8 @@ func TestAuthorizeGroup(t *testing.T) {
 			expectedStatus: http.StatusInternalServerError,
 			expectedErrors: []string{"INTERNAL_SERVER_ERROR"},
 			setupMockQueries: func(mock sqlmock.Sqlmock) {
-				mock.ExpectQuery(regexp.QuoteMeta(`SELECT * FROM "memberships" WHERE (user_id = $1 AND bucket_id = $2) AND "memberships"."deleted_at" IS NULL ORDER BY "memberships"."id" LIMIT $3`)).
-					WithArgs(userID, bucketID, 1).
+				mock.ExpectQuery(`SELECT "group" FROM memberships`).
+					WithArgs(userID, bucketID, userID, bucketID).
 					WillReturnError(gorm.ErrInvalidDB)
 			},
 		},

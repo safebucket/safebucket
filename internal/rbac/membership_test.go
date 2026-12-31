@@ -28,70 +28,6 @@ func setupMockDB(t *testing.T) (*gorm.DB, sqlmock.Sqlmock, *sql.DB) {
 	return gormDB, mock, db
 }
 
-func TestGetUserMembership(t *testing.T) {
-	t.Run("should return membership when it exists", func(t *testing.T) {
-		gormDB, mock, db := setupMockDB(t)
-		defer db.Close()
-
-		userID := uuid.New()
-		bucketID := uuid.New()
-		membershipID := uuid.New()
-
-		rows := sqlmock.NewRows([]string{"id", "user_id", "bucket_id", "group", "created_at", "updated_at", "deleted_at"}).
-			AddRow(membershipID, userID, bucketID, "owner", nil, nil, nil)
-
-		// GORM adds soft delete check, ORDER BY, and LIMIT for First() queries
-		mock.ExpectQuery(`SELECT \* FROM "memberships"`).
-			WithArgs(userID, bucketID, 1).
-			WillReturnRows(rows)
-
-		membership, err := GetUserMembership(gormDB, userID, bucketID)
-
-		require.NoError(t, err)
-		assert.NotNil(t, membership)
-		assert.Equal(t, userID, membership.UserID)
-		assert.Equal(t, bucketID, membership.BucketID)
-		assert.Equal(t, models.GroupOwner, membership.Group)
-		assert.NoError(t, mock.ExpectationsWereMet())
-	})
-
-	t.Run("should return nil when membership does not exist", func(t *testing.T) {
-		gormDB, mock, db := setupMockDB(t)
-		defer db.Close()
-
-		userID := uuid.New()
-		bucketID := uuid.New()
-
-		mock.ExpectQuery(`SELECT \* FROM "memberships"`).
-			WithArgs(userID, bucketID, 1).
-			WillReturnError(gorm.ErrRecordNotFound)
-
-		membership, err := GetUserMembership(gormDB, userID, bucketID)
-
-		require.NoError(t, err)
-		assert.Nil(t, membership)
-		assert.NoError(t, mock.ExpectationsWereMet())
-	})
-
-	t.Run("should return error on database failure", func(t *testing.T) {
-		gormDB, mock, db := setupMockDB(t)
-		defer db.Close()
-
-		userID := uuid.New()
-		bucketID := uuid.New()
-
-		mock.ExpectQuery(`SELECT \* FROM "memberships"`).
-			WithArgs(userID, bucketID, 1).
-			WillReturnError(sql.ErrConnDone)
-
-		membership, err := GetUserMembership(gormDB, userID, bucketID)
-
-		assert.Error(t, err)
-		assert.Nil(t, membership)
-		assert.NoError(t, mock.ExpectationsWereMet())
-	})
-}
-
 func TestGetBucketMembers(t *testing.T) {
 	t.Run("should return all bucket members", func(t *testing.T) {
 		gormDB, mock, db := setupMockDB(t)
@@ -145,42 +81,6 @@ func TestGetBucketMembers(t *testing.T) {
 
 		require.NoError(t, err)
 		assert.Empty(t, memberships)
-		assert.NoError(t, mock.ExpectationsWereMet())
-	})
-}
-
-func TestGetUserBuckets(t *testing.T) {
-	t.Run("should return all user buckets", func(t *testing.T) {
-		gormDB, mock, db := setupMockDB(t)
-		defer db.Close()
-
-		userID := uuid.New()
-		bucket1ID := uuid.New()
-		bucket2ID := uuid.New()
-		membership1ID := uuid.New()
-		membership2ID := uuid.New()
-
-		membershipRows := sqlmock.NewRows([]string{"id", "user_id", "bucket_id", "group", "created_at", "updated_at", "deleted_at"}).
-			AddRow(membership1ID, userID, bucket1ID, "owner", nil, nil, nil).
-			AddRow(membership2ID, userID, bucket2ID, "contributor", nil, nil, nil)
-
-		mock.ExpectQuery(`SELECT \* FROM "memberships"`).
-			WithArgs(userID).
-			WillReturnRows(membershipRows)
-
-		bucketRows := sqlmock.NewRows([]string{"id", "name", "created_by", "created_at", "updated_at", "deleted_at"}).
-			AddRow(bucket1ID, "My Bucket", userID, nil, nil, nil).
-			AddRow(bucket2ID, "Shared Bucket", uuid.New(), nil, nil, nil)
-
-		mock.ExpectQuery(`SELECT \* FROM "buckets"`).
-			WillReturnRows(bucketRows)
-
-		memberships, err := GetUserBuckets(gormDB, userID)
-
-		require.NoError(t, err)
-		assert.Len(t, memberships, 2)
-		assert.Equal(t, models.GroupOwner, memberships[0].Group)
-		assert.Equal(t, models.GroupContributor, memberships[1].Group)
 		assert.NoError(t, mock.ExpectationsWereMet())
 	})
 }
@@ -310,14 +210,11 @@ func TestHasBucketAccess(t *testing.T) {
 
 		userID := uuid.New()
 		bucketID := uuid.New()
-		membershipID := uuid.New()
 
-		rows := sqlmock.NewRows([]string{"id", "user_id", "bucket_id", "group", "created_at", "updated_at", "deleted_at"}).
-			AddRow(membershipID, userID, bucketID, "owner", nil, nil, nil)
+		rows := sqlmock.NewRows([]string{"group"}).AddRow("owner")
 
-		// GORM adds LIMIT 1 for First() queries
-		mock.ExpectQuery(`SELECT \* FROM "memberships"`).
-			WithArgs(userID, bucketID, 1).
+		mock.ExpectQuery(`SELECT "group" FROM memberships`).
+			WithArgs(userID, bucketID, userID, bucketID).
 			WillReturnRows(rows)
 
 		hasAccess, err := HasBucketAccess(gormDB, userID, bucketID, models.GroupContributor)
@@ -333,13 +230,11 @@ func TestHasBucketAccess(t *testing.T) {
 
 		userID := uuid.New()
 		bucketID := uuid.New()
-		membershipID := uuid.New()
 
-		rows := sqlmock.NewRows([]string{"id", "user_id", "bucket_id", "group", "created_at", "updated_at", "deleted_at"}).
-			AddRow(membershipID, userID, bucketID, "viewer", nil, nil, nil)
+		rows := sqlmock.NewRows([]string{"group"}).AddRow("viewer")
 
-		mock.ExpectQuery(`SELECT \* FROM "memberships"`).
-			WithArgs(userID, bucketID, 1).
+		mock.ExpectQuery(`SELECT "group" FROM memberships`).
+			WithArgs(userID, bucketID, userID, bucketID).
 			WillReturnRows(rows)
 
 		hasAccess, err := HasBucketAccess(gormDB, userID, bucketID, models.GroupOwner)
@@ -356,9 +251,9 @@ func TestHasBucketAccess(t *testing.T) {
 		userID := uuid.New()
 		bucketID := uuid.New()
 
-		mock.ExpectQuery(`SELECT \* FROM "memberships"`).
-			WithArgs(userID, bucketID, 1).
-			WillReturnError(gorm.ErrRecordNotFound)
+		mock.ExpectQuery(`SELECT "group" FROM memberships`).
+			WithArgs(userID, bucketID, userID, bucketID).
+			WillReturnRows(sqlmock.NewRows([]string{"group"}))
 
 		hasAccess, err := HasBucketAccess(gormDB, userID, bucketID, models.GroupViewer)
 
@@ -374,8 +269,8 @@ func TestHasBucketAccess(t *testing.T) {
 		userID := uuid.New()
 		bucketID := uuid.New()
 
-		mock.ExpectQuery(`SELECT \* FROM "memberships"`).
-			WithArgs(userID, bucketID, 1).
+		mock.ExpectQuery(`SELECT "group" FROM memberships`).
+			WithArgs(userID, bucketID, userID, bucketID).
 			WillReturnError(sql.ErrConnDone)
 
 		hasAccess, err := HasBucketAccess(gormDB, userID, bucketID, models.GroupViewer)
@@ -393,13 +288,11 @@ func TestHasBucketAccess_SecurityScenarios(t *testing.T) {
 
 		userID := uuid.New()
 		bucketID := uuid.New()
-		membershipID := uuid.New()
 
-		rows := sqlmock.NewRows([]string{"id", "user_id", "bucket_id", "group", "created_at", "updated_at", "deleted_at"}).
-			AddRow(membershipID, userID, bucketID, "viewer", nil, nil, nil)
+		rows := sqlmock.NewRows([]string{"group"}).AddRow("viewer")
 
-		mock.ExpectQuery(`SELECT \* FROM "memberships"`).
-			WithArgs(userID, bucketID, 1).
+		mock.ExpectQuery(`SELECT "group" FROM memberships`).
+			WithArgs(userID, bucketID, userID, bucketID).
 			WillReturnRows(rows)
 
 		hasAccess, err := HasBucketAccess(gormDB, userID, bucketID, models.GroupOwner)
@@ -415,13 +308,11 @@ func TestHasBucketAccess_SecurityScenarios(t *testing.T) {
 
 		userID := uuid.New()
 		bucketID := uuid.New()
-		membershipID := uuid.New()
 
-		rows := sqlmock.NewRows([]string{"id", "user_id", "bucket_id", "group", "created_at", "updated_at", "deleted_at"}).
-			AddRow(membershipID, userID, bucketID, "contributor", nil, nil, nil)
+		rows := sqlmock.NewRows([]string{"group"}).AddRow("contributor")
 
-		mock.ExpectQuery(`SELECT \* FROM "memberships"`).
-			WithArgs(userID, bucketID, 1).
+		mock.ExpectQuery(`SELECT "group" FROM memberships`).
+			WithArgs(userID, bucketID, userID, bucketID).
 			WillReturnRows(rows)
 
 		hasAccess, err := HasBucketAccess(gormDB, userID, bucketID, models.GroupOwner)
@@ -437,13 +328,11 @@ func TestHasBucketAccess_SecurityScenarios(t *testing.T) {
 
 		userID := uuid.New()
 		bucketID := uuid.New()
-		membershipID := uuid.New()
 
-		rows := sqlmock.NewRows([]string{"id", "user_id", "bucket_id", "group", "created_at", "updated_at", "deleted_at"}).
-			AddRow(membershipID, userID, bucketID, "owner", nil, nil, nil)
+		rows := sqlmock.NewRows([]string{"group"}).AddRow("owner")
 
-		mock.ExpectQuery(`SELECT \* FROM "memberships"`).
-			WithArgs(userID, bucketID, 1).
+		mock.ExpectQuery(`SELECT "group" FROM memberships`).
+			WithArgs(userID, bucketID, userID, bucketID).
 			WillReturnRows(rows)
 
 		hasAccess, err := HasBucketAccess(gormDB, userID, bucketID, models.GroupViewer)
