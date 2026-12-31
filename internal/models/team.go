@@ -52,3 +52,19 @@ type TeamMapping struct {
 	ExternalGroup string    `gorm:"not null"`
 	CreatedAt     time.Time
 }
+
+type TeamBody struct {
+	Name        string  `json:"name"        validate:"required,max=100"`
+	Description *string `json:"description" validate:"omitempty,max=1000"`
+}
+
+type TeamResponse struct {
+	ID              uuid.UUID `json:"id"`
+	Name            string    `json:"name"`
+	Description     string    `json:"description"`
+	CurrentUserRole TeamRole  `json:"current_user_role,omitempty"`
+	MemberCount     *int64    `json:"member_count,omitempty"`
+	BucketCount     *int64    `json:"bucket_count,omitempty"`
+	CreatedAt       time.Time `json:"created_at"`
+	UpdatedAt       time.Time `json:"updated_at"`
+}

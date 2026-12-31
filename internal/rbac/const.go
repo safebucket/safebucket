@@ -36,4 +36,5 @@ var (
 	ResourceUser      = defineResource("user")
 	ResourceMFADevice = defineResource("mfa_device")
 	ResourceShare     = defineResource("share")
+	ResourceTeam      = defineResource("team")
 )

@@ -91,6 +91,54 @@ func AuthorizeGroup(
 	}
 }
 
+func AuthorizeTeam(
+	db *gorm.DB,
+	requiredRole models.TeamRole,
+	teamIDIndex int,
+) func(next http.Handler) http.Handler {
+	return func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			ctx, span := tracing.StartSpan(r.Context(), "middleware.AuthorizeTeam")
+			defer span.End()
+			r = r.WithContext(ctx)
+
+			userClaims, ok := r.Context().Value(models.UserClaimKey{}).(models.UserClaims)
+			if !ok {
+				h.RespondWithErrorCtx(r.Context(), w, 401, []string{apierrors.CodeUnauthorized})
+				return
+			}
+
+			if userClaims.Role == models.RoleAdmin {
+				next.ServeHTTP(w, r)
+				return
+			}
+
+			ids, ok := h.ParseUUIDs(w, r)
+			if !ok {
+				return
+			}
+
+			if teamIDIndex >= len(ids) {
+				h.RespondWithErrorCtx(r.Context(), w, 401, []string{apierrors.CodeUnauthorized})
+				return
+			}
+
+			role, err := rbac.GetTeamRole(db, userClaims.UserID, ids[teamIDIndex])
+			if err != nil {
+				h.RespondWithErrorCtx(r.Context(), w, 500, []string{apierrors.CodeInternalServerError})
+				return
+			}
+
+			if !rbac.HasTeamRole(role, requiredRole) {
+				h.RespondWithErrorCtx(r.Context(), w, 403, []string{apierrors.CodeForbidden})
+				return
+			}
+
+			next.ServeHTTP(w, r)
+		})
+	}
+}
+
 func AuthorizeSelfOrAdmin(targetUserIDIndex int) func(next http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

@@ -31,6 +31,8 @@ var (
 	BucketMemberCreated          = defineAction("BUCKET_MEMBER_CREATED")
 	BucketMemberUpdated          = defineAction("BUCKET_MEMBER_UPDATED")
 	BucketMemberDeleted          = defineAction("BUCKET_MEMBER_DELETED")
+	TeamCreated                  = defineAction("TEAM_CREATED")
+	TeamUpdated                  = defineAction("TEAM_UPDATED")
 	UserCreated                  = defineAction("USER_CREATED")
 	UserLoggedIn                 = defineAction("USER_LOGGED_IN")
 	UserUpdated                  = defineAction("USER_UPDATED")

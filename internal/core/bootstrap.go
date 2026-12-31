@@ -520,6 +520,8 @@ func BuildAPIRouter(
 			AllowRedirectDownload: config.App.AllowRedirectDownload,
 			Versions:              versions,
 		}.Routes())
+
+		apiRouter.Mount("/v1/teams", services.TeamService{DB: db}.Routes())
 	})
 
 	return r
