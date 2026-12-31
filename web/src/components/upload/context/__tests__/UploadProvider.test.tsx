@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, renderHook, waitFor } from "@testing-library/react";
-import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { UploadProvider } from "../UploadProvider";
+import type { ReactNode } from "react";
+import { useUploadContext } from "@/components/upload/hooks/useUploadContext";
 
 const { apiPost, apiDelete, uploadToStorage } = vi.hoisted(() => ({
   apiPost: vi.fn(),
@@ -21,9 +23,6 @@ vi.mock("@/components/upload/helpers/upload-engine", () => ({
 vi.mock("@/lib/utils", () => ({
   generateRandomString: () => "upload-1",
 }));
-
-import { useUploadContext } from "@/components/upload/hooks/useUploadContext";
-import { UploadProvider } from "../UploadProvider";
 
 const createWrapper = () => {
   const queryClient = new QueryClient({
