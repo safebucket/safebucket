@@ -55,10 +55,8 @@ func TestSQLite_UUIDGeneration(t *testing.T) {
 
 	t.Run("generates UUID on create when not set", func(t *testing.T) {
 		user := models.User{
-			Email:        "test@example.com",
-			ProviderType: models.LocalProviderType,
-			ProviderKey:  string(models.LocalProviderType),
-			Role:         models.RoleUser,
+			Email: "test@example.com",
+			Role:  models.RoleUser,
 		}
 
 		require.Equal(t, uuid.Nil, user.ID)
@@ -69,11 +67,9 @@ func TestSQLite_UUIDGeneration(t *testing.T) {
 	t.Run("preserves UUID when already set", func(t *testing.T) {
 		existingID := uuid.New()
 		user := models.User{
-			ID:           existingID,
-			Email:        "preset@example.com",
-			ProviderType: models.LocalProviderType,
-			ProviderKey:  string(models.LocalProviderType),
-			Role:         models.RoleUser,
+			ID:    existingID,
+			Email: "preset@example.com",
+			Role:  models.RoleUser,
 		}
 
 		require.NoError(t, db.Create(&user).Error)
@@ -82,10 +78,8 @@ func TestSQLite_UUIDGeneration(t *testing.T) {
 
 	t.Run("generates unique UUIDs for batch create", func(t *testing.T) {
 		user := models.User{
-			Email:        "batch@example.com",
-			ProviderType: models.LocalProviderType,
-			ProviderKey:  string(models.LocalProviderType),
-			Role:         models.RoleUser,
+			Email: "batch@example.com",
+			Role:  models.RoleUser,
 		}
 		require.NoError(t, db.Create(&user).Error)
 
@@ -112,12 +106,10 @@ func TestSQLite_CRUD(t *testing.T) {
 	defer sqlDB.Close()
 
 	user := models.User{
-		FirstName:    "John",
-		LastName:     "Doe",
-		Email:        "john@example.com",
-		ProviderType: models.LocalProviderType,
-		ProviderKey:  string(models.LocalProviderType),
-		Role:         models.RoleUser,
+		FirstName: "John",
+		LastName:  "Doe",
+		Email:     "john@example.com",
+		Role:      models.RoleUser,
 	}
 	require.NoError(t, db.Create(&user).Error)
 	require.NotEqual(t, uuid.Nil, user.ID)

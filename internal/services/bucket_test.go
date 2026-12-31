@@ -19,10 +19,8 @@ func newBucketServiceTestFixture(t *testing.T) (BucketService, models.User) {
 
 	db := setupUserServiceTestDB(t)
 	user := models.User{
-		Email:        "bucket-service@example.com",
-		ProviderType: models.LocalProviderType,
-		ProviderKey:  string(models.LocalProviderType),
-		Role:         models.RoleUser,
+		Email: "bucket-service@example.com",
+		Role:  models.RoleUser,
 	}
 	require.NoError(t, db.Create(&user).Error)
 

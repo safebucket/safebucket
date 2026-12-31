@@ -171,18 +171,16 @@ func TestOpenIDCallbackHandler_Errors(t *testing.T) {
 	verifier := "test_verifier"
 
 	testCases := []struct {
-		name               string
-		setupRequest       func(*http.Request)
-		expectedStatusCode int
-		expectedError      string
+		name          string
+		setupRequest  func(*http.Request)
+		expectedError string
 	}{
 		{
 			name: "Missing state cookie",
 			setupRequest: func(req *http.Request) {
 				req.AddCookie(&http.Cookie{Name: "nonce", Value: nonce})
 			},
-			expectedStatusCode: http.StatusBadRequest,
-			expectedError:      "OIDC_STATE_NOT_FOUND",
+			expectedError: "OIDC_STATE_NOT_FOUND",
 		},
 		{
 			name: "State mismatch",
@@ -190,16 +188,14 @@ func TestOpenIDCallbackHandler_Errors(t *testing.T) {
 				req.AddCookie(&http.Cookie{Name: "state", Value: "wrong_state"})
 				req.AddCookie(&http.Cookie{Name: "nonce", Value: nonce})
 			},
-			expectedStatusCode: http.StatusBadRequest,
-			expectedError:      "OIDC_STATE_MISMATCH",
+			expectedError: "OIDC_STATE_MISMATCH",
 		},
 		{
 			name: "Missing nonce cookie",
 			setupRequest: func(req *http.Request) {
 				req.AddCookie(&http.Cookie{Name: "state", Value: state})
 			},
-			expectedStatusCode: http.StatusBadRequest,
-			expectedError:      "OIDC_NONCE_NOT_FOUND",
+			expectedError: "OIDC_NONCE_NOT_FOUND",
 		},
 		{
 			name: "Missing code verifier cookie",
@@ -207,8 +203,7 @@ func TestOpenIDCallbackHandler_Errors(t *testing.T) {
 				req.AddCookie(&http.Cookie{Name: "state", Value: state})
 				req.AddCookie(&http.Cookie{Name: "nonce", Value: nonce})
 			},
-			expectedStatusCode: http.StatusBadRequest,
-			expectedError:      "OIDC_VERIFIER_NOT_FOUND",
+			expectedError: "OIDC_VERIFIER_NOT_FOUND",
 		},
 		{
 			name: "OpenIDCallback error",
@@ -226,8 +221,7 @@ func TestOpenIDCallbackHandler_Errors(t *testing.T) {
 					verifier,
 				).Return(models.OIDCCallbackResult{}, errors.New("OpenIDCallback error"))
 			},
-			expectedStatusCode: http.StatusInternalServerError,
-			expectedError:      "INTERNAL_SERVER_ERROR",
+			expectedError: "INTERNAL_SERVER_ERROR",
 		},
 	}
 
@@ -249,8 +243,9 @@ func TestOpenIDCallbackHandler_Errors(t *testing.T) {
 			handler := OpenIDCallbackHandler(webURL, false, mockOpenIDCallback.OpenIDCallback)
 			handler(recorder, req)
 
-			assert.Equal(t, tc.expectedStatusCode, recorder.Code)
-			assert.Contains(t, recorder.Body.String(), tc.expectedError)
+			assert.Equal(t, http.StatusFound, recorder.Code)
+			assert.Equal(t, webURL+"/auth/login?error="+tc.expectedError, recorder.Header().Get("Location"))
+			assert.Empty(t, recorder.Result().Cookies())
 		})
 	}
 

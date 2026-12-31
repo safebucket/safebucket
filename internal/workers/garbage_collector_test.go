@@ -85,10 +85,8 @@ func gcTestBucket(t *testing.T, db *gorm.DB) models.Bucket {
 	t.Helper()
 
 	user := models.User{
-		Email:        "gc-test-" + uuid.NewString() + "@example.com",
-		ProviderType: models.LocalProviderType,
-		ProviderKey:  string(models.LocalProviderType),
-		Role:         models.RoleUser,
+		Email: "gc-test-" + uuid.NewString() + "@example.com",
+		Role:  models.RoleUser,
 	}
 	require.NoError(t, db.Create(&user).Error)
 

@@ -72,13 +72,16 @@ func TestMigrationsPreserveData(t *testing.T) {
 func seedDB(t *testing.T, db *gorm.DB) {
 	t.Helper()
 
-	user := models.User{
-		Email:        "user@example.com",
-		ProviderType: models.LocalProviderType,
-		ProviderKey:  string(models.LocalProviderType),
-		Role:         models.RoleAdmin,
-	}
-	require.NoError(t, db.Create(&user).Error)
+	user := models.User{ID: uuid.New(), Email: "user@example.com", Role: models.RoleAdmin}
+	require.NoError(t, db.Table("users").Create(map[string]any{
+		"id":            user.ID,
+		"email":         user.Email,
+		"role":          user.Role,
+		"provider_type": models.LocalProviderType,
+		"provider_key":  models.LocalProviderKey,
+		"created_at":    time.Now(),
+		"updated_at":    time.Now(),
+	}).Error)
 
 	bucket := models.Bucket{Name: "bucket", CreatedBy: user.ID}
 	require.NoError(t, db.Omit("Description").Create(&bucket).Error)

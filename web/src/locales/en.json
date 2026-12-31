@@ -23,6 +23,7 @@
     "OIDC_VERIFIER_NOT_FOUND": "Your sign-in session expired. Please try again.",
     "OIDC_SUBJECT_MISMATCH": "The identity provider returned inconsistent user information.",
     "OIDC_EMAIL_NOT_VERIFIED": "Your email address is not verified by your identity provider.",
+    "ACCOUNT_EXISTS_OTHER_PROVIDER": "An account with this email already exists. Sign in with the method you used before.",
     "WRONG_CODE": "Invalid verification code. Please try again.",
     "CHALLENGE_EXPIRED": "The verification code has expired. Please start over.",
     "CHALLENGE_LOCKED": "Too many failed attempts. Please start over.",

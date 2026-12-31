@@ -20,13 +20,14 @@ type TokenPair struct {
 func GenerateTokens(
 	authConfig models.AuthConfig,
 	user *models.User,
+	providerKey string,
 ) (string, TokenPair, error) {
 	sid := uuid.New().String()
 
 	accessToken, err := h.NewAccessToken(
 		authConfig.TokenSecret,
 		user,
-		user.ProviderKey,
+		providerKey,
 		sid,
 	)
 	if err != nil {
@@ -36,7 +37,7 @@ func GenerateTokens(
 	refreshToken, err := h.NewRefreshToken(
 		authConfig.TokenSecret,
 		user,
-		user.ProviderKey,
+		providerKey,
 		sid,
 	)
 	if err != nil {
@@ -51,8 +52,9 @@ func Start(
 	authConfig models.AuthConfig,
 	c cache.ICache,
 	user *models.User,
+	providerKey string,
 ) (TokenPair, error) {
-	sid, tokens, err := GenerateTokens(authConfig, user)
+	sid, tokens, err := GenerateTokens(authConfig, user, providerKey)
 	if err != nil {
 		logger.Error("Failed to generate session tokens", zap.Error(err))
 		return TokenPair{}, err

@@ -28,10 +28,8 @@ func TestBuildFolderPath(t *testing.T) {
 func TestPurgeFolderRejectsDeletingFolder(t *testing.T) {
 	db := setupUserServiceTestDB(t)
 	user := models.User{
-		Email:        "folder-purge@example.com",
-		ProviderType: models.LocalProviderType,
-		ProviderKey:  string(models.LocalProviderType),
-		Role:         models.RoleUser,
+		Email: "folder-purge@example.com",
+		Role:  models.RoleUser,
 	}
 	require.NoError(t, db.Create(&user).Error)
 

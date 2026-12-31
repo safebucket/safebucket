@@ -16,11 +16,9 @@ const mfaTestJWTSecret = "mfa-test-secret-key-32-bytes-xxx"
 
 func newMFATestUser() *models.User {
 	return &models.User{
-		ID:           uuid.New(),
-		Email:        "mfatest@example.com",
-		Role:         models.RoleUser,
-		ProviderType: models.LocalProviderType,
-		ProviderKey:  string(models.LocalProviderType),
+		ID:    uuid.New(),
+		Email: "mfatest@example.com",
+		Role:  models.RoleUser,
 	}
 }
 
@@ -37,7 +35,7 @@ func TestHandleMFARequired(t *testing.T) {
 		user := newMFATestUser()
 		cfg := newMFATestConfig()
 
-		token, err := HandleMFARequired(logger, cfg, user)
+		token, err := HandleMFARequired(logger, cfg, user, models.LocalProviderKey)
 
 		require.NoError(t, err)
 		assert.NotEmpty(t, token)
@@ -47,7 +45,7 @@ func TestHandleMFARequired(t *testing.T) {
 		user := newMFATestUser()
 		cfg := newMFATestConfig()
 
-		token, err := HandleMFARequired(logger, cfg, user)
+		token, err := HandleMFARequired(logger, cfg, user, models.LocalProviderKey)
 		require.NoError(t, err)
 
 		claims, parseErr := helpers.ParseToken(cfg.TokenSecret, "Bearer "+token, true)
@@ -59,7 +57,7 @@ func TestHandleMFARequired(t *testing.T) {
 		user := newMFATestUser()
 		cfg := newMFATestConfig()
 
-		token, err := HandleMFARequired(logger, cfg, user)
+		token, err := HandleMFARequired(logger, cfg, user, models.LocalProviderKey)
 		require.NoError(t, err)
 
 		claims, parseErr := helpers.ParseToken(cfg.TokenSecret, "Bearer "+token, true)
@@ -72,7 +70,7 @@ func TestHandleMFARequired(t *testing.T) {
 		user := newMFATestUser()
 		cfg := newMFATestConfig()
 
-		token, err := HandleMFARequired(logger, cfg, user)
+		token, err := HandleMFARequired(logger, cfg, user, models.LocalProviderKey)
 		require.NoError(t, err)
 
 		claims, parseErr := helpers.ParseToken(cfg.TokenSecret, "Bearer "+token, true)
@@ -84,7 +82,7 @@ func TestHandleMFARequired(t *testing.T) {
 		user := newMFATestUser()
 		cfg := newMFATestConfig()
 
-		token, err := HandleMFARequired(logger, cfg, user)
+		token, err := HandleMFARequired(logger, cfg, user, models.LocalProviderKey)
 		require.NoError(t, err)
 
 		_, parseErr := helpers.ParseToken(cfg.TokenSecret, "Bearer "+token, true)

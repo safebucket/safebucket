@@ -17,10 +17,12 @@ func HandleMFARequired(
 	logger *zap.Logger,
 	authConfig models.AuthConfig,
 	user *models.User,
+	providerKey string,
 ) (string, error) {
 	restrictedToken, err := h.NewRestrictedAccessToken(
 		authConfig.TokenSecret,
 		user,
+		providerKey,
 		configuration.AudienceMFALogin,
 		false,
 		nil,
@@ -37,11 +39,13 @@ func ContinueMFAReset(
 	authConfig models.AuthConfig,
 	isSecure bool,
 	user *models.User,
+	providerKey string,
 	challengeID *uuid.UUID,
 ) (handlers.AuthFlowResult, error) {
 	restrictedToken, err := h.NewRestrictedAccessToken(
 		authConfig.TokenSecret,
 		user,
+		providerKey,
 		configuration.AudienceMFAReset,
 		true,
 		challengeID,

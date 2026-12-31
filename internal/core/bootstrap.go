@@ -61,12 +61,10 @@ func StartTracer(config models.Configuration) func() {
 
 func CreateAdminUser(db *gorm.DB, config models.Configuration) {
 	adminUser := models.User{
-		FirstName:    "admin",
-		LastName:     "admin",
-		Email:        config.App.AdminEmail,
-		ProviderType: models.LocalProviderType,
-		ProviderKey:  string(models.LocalProviderType),
-		Role:         models.RoleAdmin,
+		FirstName: "admin",
+		LastName:  "admin",
+		Email:     config.App.AdminEmail,
+		Role:      models.RoleAdmin,
 	}
 
 	hash, err := h.CreateHash(config.App.AdminPassword)

@@ -38,7 +38,7 @@ func TestOIDCPasswordChangeDenied(t *testing.T) {
 				app.DB().Where("email = ?", oidcUserEmail).First(&user).Error,
 				"OIDC user must be persisted",
 			)
-			require.Equal(t, models.OIDCProviderType, user.ProviderType)
+			require.Empty(t, user.HashedPassword)
 
 			status, codes := app.DoExpectError(t, http.MethodPatch,
 				"/api/v1/users/"+user.ID.String(), access.Value,

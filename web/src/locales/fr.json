@@ -23,6 +23,7 @@
     "OIDC_VERIFIER_NOT_FOUND": "Votre session de connexion a expiré. Veuillez réessayer.",
     "OIDC_SUBJECT_MISMATCH": "Le fournisseur d'identité a renvoyé des informations utilisateur incohérentes.",
     "OIDC_EMAIL_NOT_VERIFIED": "Votre adresse e-mail n'est pas vérifiée par votre fournisseur d'identité.",
+    "ACCOUNT_EXISTS_OTHER_PROVIDER": "Un compte existe déjà avec cette adresse e-mail. Connectez-vous avec la méthode utilisée précédemment.",
     "WRONG_CODE": "Code de vérification invalide. Veuillez réessayer.",
     "CHALLENGE_EXPIRED": "Le code de vérification a expiré. Veuillez recommencer.",
     "CHALLENGE_LOCKED": "Trop de tentatives échouées. Veuillez recommencer.",

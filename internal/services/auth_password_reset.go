@@ -82,7 +82,7 @@ func (s AuthPasswordResetService) RequestPasswordReset(
 	}
 
 	var user models.User
-	result := s.DB.Where("email = ? AND provider_type = ?", body.Email, models.LocalProviderType).
+	result := s.DB.Where("email = ? AND hashed_password IS NOT NULL", body.Email).
 		First(&user)
 
 	if result.RowsAffected == 0 {
@@ -236,6 +236,7 @@ func (s AuthPasswordResetService) ValidatePasswordReset(
 	restrictedToken, tokenErr := h.NewRestrictedAccessToken(
 		s.AuthConfig.TokenSecret,
 		&userWithMFA,
+		models.LocalProviderKey,
 		configuration.AudienceMFAReset,
 		false,
 		&challengeID,
@@ -358,7 +359,7 @@ func (s AuthPasswordResetService) CompletePasswordReset(
 		logger.Error("Failed to revoke existing sessions during password reset", zap.Error(revokeErr))
 	}
 
-	tokens, err := session.Start(logger, s.AuthConfig, s.Cache, user)
+	tokens, err := session.Start(logger, s.AuthConfig, s.Cache, user, models.LocalProviderKey)
 	if err != nil {
 		return handlers.AuthFlowResult{}, err
 	}
@@ -369,7 +370,7 @@ func (s AuthPasswordResetService) CompletePasswordReset(
 
 	return handlers.AuthFlowResult{
 		Status:  http.StatusNoContent,
-		Cookies: handlers.BuildAuthCookies(isSecure, tokens.AccessToken, tokens.RefreshToken, user.ProviderKey),
+		Cookies: handlers.BuildAuthCookies(isSecure, tokens.AccessToken, tokens.RefreshToken, models.LocalProviderKey),
 	}, nil
 }
 

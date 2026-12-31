@@ -36,35 +36,16 @@ func (s AuthService) LDAPLogin(
 	}
 
 	email := models.NormalizeEmail(ldapUser.Email)
-
-	user, found, err := sql.FindUserByIdentityProvider(
-		s.DB, email, models.LDAPProviderType, providerKey, true,
-	)
+	user, err := sql.ResolveIdentity(logger, s.DB, models.UserIdentity{
+		ProviderKey:  providerKey,
+		ProviderType: models.LDAPProviderType,
+		Subject:      email,
+	}, models.User{Email: email})
 	if err != nil {
-		logger.Error("Failed to look up LDAP user", zap.Error(err))
-		return handlers.AuthFlowResult{}, apierrors.New(
-			http.StatusInternalServerError,
-			apierrors.CodeInternalServerError,
-		)
+		return handlers.AuthFlowResult{}, identityError(logger, providerKey, err)
 	}
 
-	if !found {
-		user = models.User{
-			Email:        email,
-			ProviderType: models.LDAPProviderType,
-			ProviderKey:  providerKey,
-			Role:         models.RoleUser,
-		}
-		if createErr := sql.CreateUserWithInvites(logger, s.DB, &user); createErr != nil {
-			logger.Error("Failed to create LDAP user", zap.Error(createErr))
-			return handlers.AuthFlowResult{}, apierrors.New(
-				http.StatusInternalServerError,
-				apierrors.CodeInternalServerError,
-			)
-		}
-	}
-
-	return s.finalizeLogin(isSecure, logger, &user, models.LDAPProviderType, provider.Name, provider.MFARequired)
+	return s.finalizeLogin(isSecure, logger, &user, providerKey)
 }
 
 func mapLDAPAuthError(logger *zap.Logger, providerKey string, err error) error {

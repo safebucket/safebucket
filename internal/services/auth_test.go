@@ -92,10 +92,10 @@ func TestLogin_UserHasMFA_ConfigMFADisabled_RequiresMFA(t *testing.T) {
 		hashedPassword, err := helpers.CreateHash("correct-password")
 		require.NoError(t, err)
 
-		userRow := sqlmock.NewRows([]string{"id", "email", "provider_type", "provider_key", "hashed_password", "role"}).
-			AddRow(userID, "test@example.com", models.LocalProviderType, string(models.LocalProviderType), hashedPassword, models.RoleUser)
-		mock.ExpectQuery(regexp.QuoteMeta(`SELECT * FROM "users" WHERE (email = $1 AND provider_type = $2 AND provider_key = $3) AND "users"."deleted_at" IS NULL`)).
-			WithArgs("test@example.com", models.LocalProviderType, string(models.LocalProviderType)).
+		userRow := sqlmock.NewRows([]string{"id", "email", "hashed_password", "role"}).
+			AddRow(userID, "test@example.com", hashedPassword, models.RoleUser)
+		mock.ExpectQuery(regexp.QuoteMeta(`SELECT * FROM "users" WHERE (email = $1 AND hashed_password IS NOT NULL) AND "users"."deleted_at" IS NULL`)).
+			WithArgs("test@example.com").
 			WillReturnRows(userRow)
 
 		deviceRow := sqlmock.NewRows([]string{"id", "user_id", "name", "is_verified", "is_default"}).
@@ -177,10 +177,10 @@ func TestLogin_UserNoMFA_ConfigMFADisabled_NoMFARequired(t *testing.T) {
 		hashedPassword, err := helpers.CreateHash("correct-password")
 		require.NoError(t, err)
 
-		userRow := sqlmock.NewRows([]string{"id", "email", "provider_type", "provider_key", "hashed_password", "role"}).
-			AddRow(userID, "test@example.com", models.LocalProviderType, string(models.LocalProviderType), hashedPassword, models.RoleUser)
-		mock.ExpectQuery(regexp.QuoteMeta(`SELECT * FROM "users" WHERE (email = $1 AND provider_type = $2 AND provider_key = $3) AND "users"."deleted_at" IS NULL`)).
-			WithArgs("test@example.com", models.LocalProviderType, string(models.LocalProviderType)).
+		userRow := sqlmock.NewRows([]string{"id", "email", "hashed_password", "role"}).
+			AddRow(userID, "test@example.com", hashedPassword, models.RoleUser)
+		mock.ExpectQuery(regexp.QuoteMeta(`SELECT * FROM "users" WHERE (email = $1 AND hashed_password IS NOT NULL) AND "users"."deleted_at" IS NULL`)).
+			WithArgs("test@example.com").
 			WillReturnRows(userRow)
 
 		mock.ExpectQuery(regexp.QuoteMeta(`SELECT * FROM "mfa_devices" WHERE "mfa_devices"."user_id" = $1 AND is_verified = $2`)).
@@ -256,10 +256,10 @@ func TestLogin_UserNoMFA_ProviderMFAEnabled_RequiresMFA(t *testing.T) {
 		hashedPassword, err := helpers.CreateHash("correct-password")
 		require.NoError(t, err)
 
-		userRow := sqlmock.NewRows([]string{"id", "email", "provider_type", "provider_key", "hashed_password", "role"}).
-			AddRow(userID, "test@example.com", models.LocalProviderType, string(models.LocalProviderType), hashedPassword, models.RoleUser)
-		mock.ExpectQuery(regexp.QuoteMeta(`SELECT * FROM "users" WHERE (email = $1 AND provider_type = $2 AND provider_key = $3) AND "users"."deleted_at" IS NULL`)).
-			WithArgs("test@example.com", models.LocalProviderType, string(models.LocalProviderType)).
+		userRow := sqlmock.NewRows([]string{"id", "email", "hashed_password", "role"}).
+			AddRow(userID, "test@example.com", hashedPassword, models.RoleUser)
+		mock.ExpectQuery(regexp.QuoteMeta(`SELECT * FROM "users" WHERE (email = $1 AND hashed_password IS NOT NULL) AND "users"."deleted_at" IS NULL`)).
+			WithArgs("test@example.com").
 			WillReturnRows(userRow)
 
 		mock.ExpectQuery(regexp.QuoteMeta(`SELECT * FROM "mfa_devices" WHERE "mfa_devices"."user_id" = $1 AND is_verified = $2`)).

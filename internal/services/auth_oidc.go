@@ -82,67 +82,42 @@ func (s AuthService) OpenIDCallback(
 		return models.OIDCCallbackResult{}, emailErr
 	}
 
-	searchUser, found, err := sql.FindUserByIdentityProvider(
-		s.DB, userInfo.Email, models.OIDCProviderType, providerKey, false,
-	)
-	if err != nil {
-		logger.Error("Failed to look up OIDC user", zap.Error(err))
-		return models.OIDCCallbackResult{}, apierrors.New(
-			http.StatusInternalServerError,
-			apierrors.CodeInternalServerError,
-		)
-	}
-
 	firstName, lastName, ok := oidcNames(userInfo)
 	if !ok {
 		logger.Warn("Failed to retrieve OIDC name claims")
 	}
-	if !found {
-		searchUser = models.User{
-			FirstName:    firstName,
-			LastName:     lastName,
-			Email:        userInfo.Email,
-			ProviderType: models.OIDCProviderType,
-			ProviderKey:  providerKey,
-			Role:         models.RoleUser,
-		}
-		if createErr := sql.CreateUserWithInvites(logger, s.DB, &searchUser); createErr != nil {
-			logger.Error("Failed to create OIDC user", zap.Error(createErr))
-			return models.OIDCCallbackResult{}, apierrors.New(
-				http.StatusInternalServerError,
-				apierrors.CodeInternalServerError,
-			)
-		}
-	} else if ok && (searchUser.FirstName != firstName || searchUser.LastName != lastName) {
+
+	user, err := sql.ResolveIdentity(logger, s.DB, models.UserIdentity{
+		ProviderKey:  providerKey,
+		ProviderType: models.OIDCProviderType,
+		Issuer:       provider.Issuer,
+		Subject:      idToken.Subject,
+	}, models.User{FirstName: firstName, LastName: lastName, Email: userInfo.Email})
+	if err != nil {
+		return models.OIDCCallbackResult{}, identityError(logger, providerKey, err)
+	}
+
+	if ok && (user.FirstName != firstName || user.LastName != lastName) {
 		names := models.User{FirstName: firstName, LastName: lastName}
-		if updateErr := s.DB.Model(&searchUser).Updates(names).Error; updateErr != nil {
+		if updateErr := s.DB.Model(&user).Updates(names).Error; updateErr != nil {
 			logger.Warn("Failed to set OIDC user names",
-				zap.String("user_id", searchUser.ID.String()), zap.Error(updateErr))
+				zap.String("user_id", user.ID.String()), zap.Error(updateErr))
 		}
 	}
 
-	if syncErr := s.syncOIDCRole(logger, provider, idToken, userInfo, &searchUser); syncErr != nil {
+	if syncErr := s.syncOIDCRole(logger, providerKey, idToken, userInfo, &user); syncErr != nil {
 		return models.OIDCCallbackResult{}, syncErr
 	}
 
-	verifiedCount, countErr := sql.CountVerifiedMFADevices(s.DB, searchUser.ID)
-	if countErr != nil {
-		logger.Error("Failed to count verified MFA devices", zap.Error(countErr))
-		return models.OIDCCallbackResult{}, apierrors.New(
-			http.StatusInternalServerError,
-			apierrors.CodeInternalServerError,
-		)
-	}
-
-	if provider.MFARequired || verifiedCount > 0 {
-		mfaToken, mfaErr := mfa.HandleMFARequired(logger, s.AuthConfig, &searchUser)
+	if provider.MFARequired || user.HasMFAEnabled() {
+		mfaToken, mfaErr := mfa.HandleMFARequired(logger, s.AuthConfig, &user, providerKey)
 		if mfaErr != nil {
 			return models.OIDCCallbackResult{}, mfaErr
 		}
 		return models.OIDCCallbackResult{MFAToken: mfaToken, MFARequired: true}, nil
 	}
 
-	return s.issueOIDCSession(logger, &searchUser, providerKey)
+	return s.issueOIDCSession(logger, &user, providerKey)
 }
 
 func checkOIDCEmail(
@@ -223,7 +198,7 @@ func oidcNames(userInfo *oidc.UserInfo) (string, string, bool) {
 func (s AuthService) issueOIDCSession(
 	logger *zap.Logger, user *models.User, providerKey string,
 ) (models.OIDCCallbackResult, error) {
-	tokens, err := session.Start(logger, s.AuthConfig, s.Cache, user)
+	tokens, err := session.Start(logger, s.AuthConfig, s.Cache, user, providerKey)
 	if err != nil {
 		return models.OIDCCallbackResult{}, err
 	}
@@ -248,11 +223,12 @@ func (s AuthService) issueOIDCSession(
 
 func (s AuthService) syncOIDCRole(
 	logger *zap.Logger,
-	provider configuration.Provider,
+	providerKey string,
 	idToken *oidc.IDToken,
 	userInfo *oidc.UserInfo,
 	user *models.User,
 ) error {
+	provider := s.Providers[providerKey]
 	if len(provider.AdminGroups) == 0 {
 		return nil
 	}
@@ -260,7 +236,7 @@ func (s AuthService) syncOIDCRole(
 	groups, err := rolemapping.OIDCGroups(provider.GroupsClaim, idToken, userInfo)
 	if err != nil {
 		logger.Warn("Could not read IdP groups, treating user as in no group",
-			zap.String("provider", user.ProviderKey),
+			zap.String("provider", providerKey),
 			zap.String("user_id", user.ID.String()),
 			zap.String("claim", provider.GroupsClaim),
 			zap.Error(err))
@@ -307,7 +283,7 @@ func (s AuthService) syncOIDCRole(
 
 	logger.Info("Role changed from IdP group mapping",
 		zap.String("user_id", user.ID.String()),
-		zap.String("provider", user.ProviderKey),
+		zap.String("provider", providerKey),
 		zap.String("previous_role", string(previousRole)),
 		zap.String("role", string(newRole)))
 

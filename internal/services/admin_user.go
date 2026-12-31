@@ -49,7 +49,6 @@ func (s AdminUserService) CreateUser(
 		LastName:     body.LastName,
 		Email:        body.Email,
 		ProviderType: models.LocalProviderType,
-		ProviderKey:  string(models.LocalProviderType),
 		Role:         models.RoleUser,
 	}
 
@@ -89,7 +88,7 @@ func (s AdminUserService) CreateUser(
 
 func (s AdminUserService) GetUserList(logger *zap.Logger, _ models.UserClaims, _ uuid.UUIDs) []models.UserListItem {
 	var users []models.User
-	s.DB.Find(&users)
+	s.DB.Preload("Identities").Find(&users)
 
 	enabled, err := sql.VerifiedMFAUserIDs(s.DB)
 	if err != nil {
@@ -103,8 +102,7 @@ func (s AdminUserService) GetUserList(logger *zap.Logger, _ models.UserClaims, _
 			FirstName:    user.FirstName,
 			LastName:     user.LastName,
 			Email:        user.Email,
-			ProviderType: user.ProviderType,
-			ProviderKey:  user.ProviderKey,
+			ProviderType: user.Provider(),
 			Role:         user.Role,
 			CreatedAt:    user.CreatedAt,
 			UpdatedAt:    user.UpdatedAt,
@@ -154,6 +152,16 @@ func (s AdminUserService) DeleteUser(logger *zap.Logger, user models.UserClaims,
 		if result.Error != nil {
 			logger.Error(
 				"Failed to delete user challenges",
+				zap.Error(result.Error),
+				zap.String("user_id", userID.String()),
+			)
+			return result.Error
+		}
+
+		result = tx.Where("user_id = ?", userID).Delete(&models.UserIdentity{})
+		if result.Error != nil {
+			logger.Error(
+				"Failed to delete user identities",
 				zap.Error(result.Error),
 				zap.String("user_id", userID.String()),
 			)

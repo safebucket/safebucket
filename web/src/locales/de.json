@@ -23,6 +23,7 @@
     "OIDC_VERIFIER_NOT_FOUND": "Ihre Anmeldesitzung ist abgelaufen. Bitte erneut versuchen.",
     "OIDC_SUBJECT_MISMATCH": "Der Identitätsanbieter hat widersprüchliche Benutzerdaten geliefert.",
     "OIDC_EMAIL_NOT_VERIFIED": "Ihre E-Mail-Adresse ist bei Ihrem Identitätsanbieter nicht bestätigt.",
+    "ACCOUNT_EXISTS_OTHER_PROVIDER": "Mit dieser E-Mail-Adresse existiert bereits ein Konto. Melden Sie sich mit der bisher verwendeten Methode an.",
     "WRONG_CODE": "Ungülter Verifizierungscode. Bitte erneut versuchen",
     "CHALLENGE_EXPIRED": "Dieser Verifizierungscode ist abgelaufen. Bitte den Vorgang erneut starten",
     "CHALLENGE_LOCKED": "Zu viele fehlgeschlagene Versuche. Bitte erneut versuchen.",

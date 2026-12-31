@@ -54,7 +54,7 @@ func TestRequestPasswordReset(t *testing.T) {
 		defer cleanup()
 
 		mock.ExpectQuery(`SELECT \* FROM "users"`).
-			WithArgs("nobody@example.com", models.LocalProviderType, 1).
+			WithArgs("nobody@example.com", 1).
 			WillReturnRows(sqlmock.NewRows([]string{"id"}))
 
 		result, err := svc.RequestPasswordReset(
@@ -171,8 +171,8 @@ func TestCompletePasswordReset(t *testing.T) {
 			WithArgs(challengeID, models.ChallengeTypePasswordReset, userID, 1).
 			WillReturnRows(challengeRow)
 
-		userRow := sqlmock.NewRows([]string{"id", "email", "provider_type"}).
-			AddRow(userID, "expired@example.com", models.LocalProviderType)
+		userRow := sqlmock.NewRows([]string{"id", "email"}).
+			AddRow(userID, "expired@example.com")
 		mock.ExpectQuery(`SELECT \* FROM "users"`).
 			WillReturnRows(userRow)
 
@@ -207,13 +207,13 @@ func TestCompletePasswordReset(t *testing.T) {
 			WithArgs(challengeID, models.ChallengeTypePasswordReset, userID, 1).
 			WillReturnRows(challengeRow)
 
-		challengeUserRow := sqlmock.NewRows([]string{"id", "email", "provider_type"}).
-			AddRow(userID, "mfa-user@example.com", models.LocalProviderType)
+		challengeUserRow := sqlmock.NewRows([]string{"id", "email"}).
+			AddRow(userID, "mfa-user@example.com")
 		mock.ExpectQuery(`SELECT \* FROM "users"`).
 			WillReturnRows(challengeUserRow)
 
-		mfaUserRow := sqlmock.NewRows([]string{"id", "email", "provider_type"}).
-			AddRow(userID, "mfa-user@example.com", models.LocalProviderType)
+		mfaUserRow := sqlmock.NewRows([]string{"id", "email"}).
+			AddRow(userID, "mfa-user@example.com")
 		mock.ExpectQuery(`SELECT \* FROM "users" WHERE id = `).
 			WithArgs(userID, 1).
 			WillReturnRows(mfaUserRow)
@@ -262,8 +262,8 @@ func TestValidatePasswordReset_ExpiredChallenge(t *testing.T) {
 		WithArgs(challengeID, models.ChallengeTypePasswordReset, 1).
 		WillReturnRows(challengeRow)
 
-	userRow := sqlmock.NewRows([]string{"id", "email", "provider_type"}).
-		AddRow(userID, "expired@example.com", models.LocalProviderType)
+	userRow := sqlmock.NewRows([]string{"id", "email"}).
+		AddRow(userID, "expired@example.com")
 	mock.ExpectQuery(`SELECT \* FROM "users"`).
 		WillReturnRows(userRow)
 
