@@ -1,7 +1,7 @@
 import { defineConfig } from "i18next-cli";
 
 export default defineConfig({
-  locales: ["en", "fr", "de"],
+  locales: ["en", "fr", "de", "ar"],
 
   extract: {
     input: ["src/**/*.{ts,tsx}"],
