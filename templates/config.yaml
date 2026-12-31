@@ -156,6 +156,7 @@ auth:
 #        user_filter: "(mail=%s)"
 #        attribute_map:
 #          email: mail             # default: mail
+#          unique_id: entryUUID    # default: entryUUID, then objectGUID
 #        start_tls: false
 #        tls_insecure_skip: false
 #        connect_timeout_ms: 5000  # default: 5000

@@ -52,9 +52,51 @@ func TestResolveIdentity(t *testing.T) {
 		first, err := ResolveIdentity(logger, db, identity, models.User{Email: "alice@example.com"})
 		require.NoError(t, err)
 
-		second, err := ResolveIdentity(logger, db, identity, models.User{Email: "alice.new@example.com"})
+		second, err := ResolveIdentity(logger, db, identity, models.User{Email: "Alice.New@example.com"})
 		require.NoError(t, err)
 		assert.Equal(t, first.ID, second.ID)
+
+		stored, err := GetUserByID(db, first.ID)
+		require.NoError(t, err)
+		assert.Equal(t, "alice.new@example.com", second.Email)
+		assert.Equal(t, "alice.new@example.com", stored.Email)
+	})
+
+	t.Run("keeps the previous email when the new one belongs to another account", func(t *testing.T) {
+		db := setupIdentityTestDB(t)
+		first, err := ResolveIdentity(logger, db, identity, models.User{Email: "alice@example.com"})
+		require.NoError(t, err)
+		require.NoError(t, db.Create(&models.User{Email: "bob@example.com", Role: models.RoleUser}).Error)
+
+		second, err := ResolveIdentity(logger, db, identity, models.User{Email: "bob@example.com"})
+		require.NoError(t, err)
+		assert.Equal(t, first.ID, second.ID)
+		assert.Equal(t, "alice@example.com", second.Email)
+	})
+
+	t.Run("moves an LDAP account from its email to the directory's unique ID", func(t *testing.T) {
+		db := setupIdentityTestDB(t)
+		byEmail := models.UserIdentity{
+			ProviderKey:  "directory",
+			ProviderType: models.LDAPProviderType,
+			Subject:      "alice@example.com",
+		}
+		first, err := ResolveIdentity(logger, db, byEmail, models.User{Email: "alice@example.com"})
+		require.NoError(t, err)
+
+		byID := byEmail
+		byID.Subject = "uuid-1"
+		for _, email := range []string{"alice@example.com", "alice.new@example.com"} {
+			resolved, resolveErr := ResolveIdentity(logger, db, byID, models.User{Email: email})
+			require.NoError(t, resolveErr)
+			assert.Equal(t, first.ID, resolved.ID)
+			assert.Equal(t, email, resolved.Email)
+		}
+
+		newcomer := byEmail
+		newcomer.Subject = "uuid-2"
+		_, err = ResolveIdentity(logger, db, newcomer, models.User{Email: "alice.new@example.com"})
+		requireEmailTaken(t, err)
 	})
 
 	t.Run("gives a reassigned email no access to the previous owner's account", func(t *testing.T) {

@@ -92,6 +92,7 @@ export interface IAdminAuthProviderSettings {
   start_tls?: boolean;
   tls_insecure_skip?: boolean;
   attribute_email?: string;
+  attribute_unique_id?: string;
 }
 
 export interface IAdminAuthSettings {

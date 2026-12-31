@@ -1084,6 +1084,7 @@
         "base_dn": "Base DN",
         "user_filter": "User filter",
         "attribute_email": "Email attribute",
+        "attribute_unique_id": "Unique ID attribute",
         "start_tls": "StartTLS",
         "tls_insecure_skip": "Skip TLS verification",
         "profiling": "Profiling",

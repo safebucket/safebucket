@@ -126,7 +126,8 @@ type LDAPConfiguration struct {
 }
 
 type LDAPAttributeMap struct {
-	Email string `mapstructure:"email"`
+	Email    string `mapstructure:"email"`
+	UniqueID string `mapstructure:"unique_id"`
 }
 
 const DefaultOIDCGroupsClaim = "groups"

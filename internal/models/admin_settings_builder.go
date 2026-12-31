@@ -232,6 +232,7 @@ func buildAuthSettings(auth AuthConfiguration) AuthSettings {
 				settings.StartTLS = boolPtr(provider.LDAP.StartTLS)
 				settings.TLSInsecureSkip = boolPtr(provider.LDAP.TLSInsecureSkip)
 				settings.AttributeEmail = provider.LDAP.AttributeMap.Email
+				settings.AttributeUniqueID = provider.LDAP.AttributeMap.UniqueID
 			}
 		case LocalProviderType:
 		}
