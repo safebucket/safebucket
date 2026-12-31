@@ -20,6 +20,7 @@ type StaticFileService struct {
 	requiresUploadConfirmation bool
 	trashRetentionDays         int
 	allowCustomShareIDs        bool
+	allowUserSearch            bool
 }
 
 type ConfigJSON struct {
@@ -28,6 +29,7 @@ type ConfigJSON struct {
 	RequiresUploadConfirmation bool   `json:"requiresUploadConfirmation"`
 	TrashRetentionDays         int    `json:"trashRetentionDays"`
 	AllowCustomShareIDs        bool   `json:"allowCustomShareIDs"`
+	AllowUserSearch            bool   `json:"allowUserSearch"`
 }
 
 func NewStaticFileService(
@@ -37,6 +39,7 @@ func NewStaticFileService(
 	requiresUploadConfirmation bool,
 	trashRetentionDays int,
 	allowCustomShareIDs bool,
+	allowUserSearch bool,
 ) (*StaticFileService, error) {
 	service := &StaticFileService{
 		fsys:                       fsys,
@@ -46,6 +49,7 @@ func NewStaticFileService(
 		requiresUploadConfirmation: requiresUploadConfirmation,
 		trashRetentionDays:         trashRetentionDays,
 		allowCustomShareIDs:        allowCustomShareIDs,
+		allowUserSearch:            allowUserSearch,
 	}
 
 	configData, err := service.buildConfigJSON()
@@ -72,6 +76,7 @@ func (s *StaticFileService) buildConfigJSON() ([]byte, error) {
 		RequiresUploadConfirmation: s.requiresUploadConfirmation,
 		TrashRetentionDays:         s.trashRetentionDays,
 		AllowCustomShareIDs:        s.allowCustomShareIDs,
+		AllowUserSearch:            s.allowUserSearch,
 	}
 
 	data, err := json.Marshal(config)

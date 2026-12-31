@@ -4,6 +4,7 @@ import (
 	"net/http"
 
 	"github.com/safebucket/safebucket/internal/cache"
+	"github.com/safebucket/safebucket/internal/configuration"
 	apierrors "github.com/safebucket/safebucket/internal/errors"
 	"github.com/safebucket/safebucket/internal/handlers"
 	h "github.com/safebucket/safebucket/internal/helpers"
@@ -25,10 +26,16 @@ type UserService struct {
 	AuthConfig         models.AuthConfig
 	Notifier           notifier.INotifier
 	RefreshTokenExpiry int
+	Providers          configuration.Providers
+	AllowUserSearch    bool
 }
 
 func (s UserService) Routes() chi.Router {
 	r := chi.NewRouter()
+
+	r.With(m.AuthorizeRole(models.RoleUser)).
+		With(m.ValidateQuery[models.UserSearchQueryParams]).
+		Get("/search", handlers.GetOneWithQueryHandler(s.SearchUsers))
 
 	r.Route("/{id0}", func(r chi.Router) {
 		r.With(m.AuthorizeSelfOrAdmin(0)).
@@ -47,6 +54,33 @@ func (s UserService) Routes() chi.Router {
 		}.Routes())
 	})
 	return r
+}
+
+func (s UserService) SearchUsers(
+	logger *zap.Logger,
+	user models.UserClaims,
+	_ uuid.UUIDs,
+	query models.UserSearchQueryParams,
+) (models.Page[models.UserSearchResult], error) {
+	page := models.Page[models.UserSearchResult]{Data: []models.UserSearchResult{}}
+
+	if !s.AllowUserSearch {
+		return page, apierrors.New(http.StatusForbidden, apierrors.CodeForbidden)
+	}
+
+	sharing := s.Providers[user.Provider].SharingOptions
+	if !sharing.Allowed {
+		return page, nil
+	}
+
+	users, err := sql.SearchUsers(s.DB, user.Email, sharing.Domains, query.Search)
+	if err != nil {
+		logger.Error("Failed to search users", zap.Error(err))
+		return page, apierrors.New(http.StatusInternalServerError, apierrors.CodeInternalServerError)
+	}
+
+	page.Data = users
+	return page, nil
 }
 
 func (s UserService) GetUser(

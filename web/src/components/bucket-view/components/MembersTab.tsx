@@ -48,6 +48,14 @@ export const MembersTab: FC<IMembersTabProps> = ({
   const [addOpen, setAddOpen] = useState(false);
   const [removeTarget, setRemoveTarget] = useState<IMemberState | null>(null);
 
+  const handleAddOpenChange = (isOpen: boolean) => {
+    setAddOpen(isOpen);
+    if (!isOpen) {
+      setNewMemberEmail("");
+      setNewMemberGroup("viewer");
+    }
+  };
+
   const columns = useMemo<Array<IDataTableColumn<IMemberState>>>(
     () => [
       {
@@ -167,14 +175,13 @@ export const MembersTab: FC<IMembersTabProps> = ({
 
       <AddMemberDialog
         open={addOpen}
-        onOpenChange={setAddOpen}
+        onOpenChange={handleAddOpenChange}
         email={newMemberEmail}
         onEmailChange={setNewMemberEmail}
+        memberEmails={membersState.map((member) => member.email)}
         group={newMemberGroup}
         onGroupChange={setNewMemberGroup}
-        canAdd={
-          newMemberEmail.trim().length > 0 && EMAIL_REGEX.test(newMemberEmail)
-        }
+        canAdd={EMAIL_REGEX.test(newMemberEmail.trim())}
         onAdd={addMember}
       />
 
