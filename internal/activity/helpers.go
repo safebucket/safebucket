@@ -38,13 +38,37 @@ func NewTeamActivity(
 	message string,
 	userID uuid.UUID,
 	team models.Team,
+	memberEmail string,
 	changes map[string]models.ActivityChange,
 ) models.Activity {
 	return models.Activity{
 		Message: message,
 		Filter: NewLogFilter(models.ActivityFields{
+			Action:          message,
+			ObjectType:      rbac.ResourceTeam.String(),
+			UserID:          userID.String(),
+			TeamID:          team.ID.String(),
+			TeamName:        team.Name,
+			TeamMemberEmail: memberEmail,
+		}),
+		Changes: changes,
+	}
+}
+
+func NewBucketTeamActivity(
+	message string,
+	userID uuid.UUID,
+	bucket models.Bucket,
+	team models.Team,
+	changes map[string]models.ActivityChange,
+) models.Activity {
+	return models.Activity{
+		Message: message,
+		Object:  bucket.ToActivity(),
+		Filter: NewLogFilter(models.ActivityFields{
 			Action:     message,
-			ObjectType: rbac.ResourceTeam.String(),
+			ObjectType: rbac.ResourceBucket.String(),
+			BucketID:   bucket.ID.String(),
 			UserID:     userID.String(),
 			TeamID:     team.ID.String(),
 			TeamName:   team.Name,

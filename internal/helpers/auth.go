@@ -10,6 +10,9 @@ import (
 	"strings"
 	"time"
 
+	apierrors "github.com/safebucket/safebucket/internal/errors"
+	"github.com/safebucket/safebucket/internal/models"
+
 	"github.com/go-playground/validator/v10"
 )
 
@@ -77,4 +80,16 @@ func IsDomainAllowed(email string, domains []string) bool {
 	}
 
 	return false
+}
+
+func CheckSharing(sharing models.SharingConfiguration, emails ...string) error {
+	if !sharing.Allowed {
+		return apierrors.New(http.StatusForbidden, apierrors.CodeSharingDisabledForProvider)
+	}
+	for _, email := range emails {
+		if !IsDomainAllowed(email, sharing.Domains) {
+			return apierrors.New(http.StatusForbidden, apierrors.CodeSharingDomainNotAllowed)
+		}
+	}
+	return nil
 }

@@ -521,7 +521,7 @@ func BuildAPIRouter(
 			Versions:              versions,
 		}.Routes())
 
-		apiRouter.Mount("/v1/teams", services.TeamService{DB: db}.Routes())
+		apiRouter.Mount("/v1/teams", services.TeamService{DB: db, Providers: providers}.Routes())
 	})
 
 	return r

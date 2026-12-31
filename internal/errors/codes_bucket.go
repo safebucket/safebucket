@@ -7,6 +7,7 @@ const (
 
 const (
 	CodeSharingDisabledForProvider = "SHARING_DISABLED_FOR_PROVIDER"
+	CodeSharingDomainNotAllowed    = "SHARING_DOMAIN_NOT_ALLOWED"
 )
 
 const (

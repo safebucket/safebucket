@@ -71,6 +71,11 @@ func (s BucketService) Routes() chi.Router {
 			WebURL:    s.WebURL,
 		}.Routes())
 
+		r.Mount("/teams", BucketTeamService{
+			DB:        s.DB,
+			Providers: s.Providers,
+		}.Routes())
+
 		r.Mount("/", BucketFileService{
 			DB:                 s.DB,
 			Storage:            s.Storage,

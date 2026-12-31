@@ -167,6 +167,9 @@ func (s *LokiClient) Search(
 				"folder_id":           result.Stream["folder_id"],
 				"share_id":            result.Stream["share_id"],
 				"bucket_member_email": result.Stream["bucket_member_email"],
+				"team_id":             result.Stream["team_id"],
+				"team_name":           result.Stream["team_name"],
+				"team_member_email":   result.Stream["team_member_email"],
 				"version":             result.Stream["version"],
 				"timestamp":           log[0],
 			}

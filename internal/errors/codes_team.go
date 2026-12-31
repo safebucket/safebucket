@@ -1,6 +1,10 @@
 package apierrors
 
 const (
-	CodeTeamNotFound     = "TEAM_NOT_FOUND"
-	CodeTeamNameConflict = "TEAM_NAME_CONFLICT"
+	CodeTeamNotFound        = "TEAM_NOT_FOUND"
+	CodeTeamNameConflict    = "TEAM_NAME_CONFLICT"
+	CodeTeamMemberNotFound  = "TEAM_MEMBER_NOT_FOUND"
+	CodeTeamGuestNotAllowed = "TEAM_GUEST_NOT_ALLOWED"
+	CodeTeamBucketExists    = "TEAM_BUCKET_EXISTS"
+	CodeTeamBucketNotFound  = "TEAM_BUCKET_NOT_FOUND"
 )
