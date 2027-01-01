@@ -213,11 +213,10 @@ func buildAuthSettings(auth AuthConfiguration) AuthSettings {
 			settings.Issuer = provider.OIDC.Issuer
 			if len(provider.OIDC.AdminGroups) > 0 {
 				settings.AdminGroups = provider.OIDC.AdminGroups
-				if provider.OIDC.GroupsClaim == "" {
-					settings.GroupsClaim = DefaultOIDCGroupsClaim
-				} else {
-					settings.GroupsClaim = provider.OIDC.GroupsClaim
-				}
+			}
+			settings.GroupsClaim = provider.OIDC.GroupsClaim
+			if settings.GroupsClaim == "" {
+				settings.GroupsClaim = DefaultOIDCGroupsClaim
 			}
 			settings.Scopes = provider.OIDC.Scopes
 			if len(settings.Scopes) == 0 {

@@ -67,6 +67,7 @@
     "ITEM_NOT_FOUND": "Un ou plusieurs éléments sélectionnés sont introuvables.",
     "NAME_CONFLICT": "Un élément portant le même nom existe déjà dans le dossier de destination.",
     "ITEM_NOT_MOVABLE": "Cet élément ne peut pas être déplacé dans son état actuel.",
+    "LAST_BUCKET_OWNER": "Un bucket doit avoir au moins un propriétaire direct. Ajoutez d'abord un autre propriétaire.",
     "FILE_VERSION_NOT_FOUND": "Cette version n’existe plus. Actualisez l’historique des versions.",
     "FILE_VERSION_IS_CURRENT": "La version actuelle ne peut pas être supprimée.",
     "FILE_VERSION_NOT_RESTORABLE": "Cette version ne peut pas être restaurée. Actualisez l’historique des versions.",
