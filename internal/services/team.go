@@ -1,6 +1,7 @@
 package services
 
 import (
+	"errors"
 	"net/http"
 	"slices"
 	"strings"
@@ -14,6 +15,7 @@ import (
 	"github.com/safebucket/safebucket/internal/models"
 	"github.com/safebucket/safebucket/internal/outbox"
 	"github.com/safebucket/safebucket/internal/rbac"
+	"github.com/safebucket/safebucket/internal/sql"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
@@ -55,6 +57,9 @@ func (s TeamService) Routes() chi.Router {
 			With(m.Validate[models.TeamBody]).
 			Patch("/", handlers.BodyHandler(s.UpdateTeam))
 
+		r.With(m.AuthorizeRole(models.RoleAdmin)).
+			Delete("/", handlers.DeleteHandler(s.DeleteTeam))
+
 		r.With(m.AuthorizeTeam(s.DB, models.TeamRoleMember, 0)).
 			Get("/members", handlers.GetListHandler(s.GetTeamMembers))
 
@@ -71,6 +76,16 @@ func (s TeamService) Routes() chi.Router {
 
 		r.With(m.AuthorizeTeam(s.DB, models.TeamRoleMember, 0)).
 			Get("/buckets", handlers.GetListHandler(s.GetTeamBuckets))
+
+		r.With(m.AuthorizeRole(models.RoleAdmin)).
+			Get("/mappings", handlers.GetListHandler(s.GetTeamMappings))
+
+		r.With(m.AuthorizeRole(models.RoleAdmin)).
+			With(m.Validate[models.TeamMappingBody]).
+			Post("/mappings", handlers.CreateHandler(s.CreateTeamMapping))
+
+		r.With(m.AuthorizeRole(models.RoleAdmin)).
+			Delete("/mappings/{id1}", handlers.DeleteHandler(s.DeleteTeamMapping))
 	})
 
 	return r
@@ -200,6 +215,25 @@ func (s TeamService) UpdateTeam(
 	if err != nil {
 		logger.Error("Failed to update team", zap.Error(err))
 		return apierrors.New(http.StatusInternalServerError, apierrors.CodeUpdateFailed)
+	}
+	return nil
+}
+
+func (s TeamService) DeleteTeam(logger *zap.Logger, user models.UserClaims, ids uuid.UUIDs) error {
+	team, err := s.findTeam(ids[0])
+	if err != nil {
+		return err
+	}
+
+	err = s.DB.Transaction(func(tx *gorm.DB) error {
+		if deleteErr := sql.DeleteTeam(tx, team.ID); deleteErr != nil {
+			return deleteErr
+		}
+		return outbox.AddActivities(tx, activity.NewTeamActivity(activity.TeamDeleted, user.UserID, team, "", nil))
+	})
+	if err != nil {
+		logger.Error("Failed to delete team", zap.Error(err))
+		return apierrors.New(http.StatusInternalServerError, apierrors.CodeDeleteFailed)
 	}
 	return nil
 }
@@ -445,6 +479,107 @@ ORDER BY b.name`, ids[0]).Scan(&buckets).Error
 		return []models.TeamBucketResponse{}
 	}
 	return buckets
+}
+
+func (s TeamService) GetTeamMappings(
+	logger *zap.Logger,
+	_ models.UserClaims,
+	ids uuid.UUIDs,
+) []models.TeamMappingResponse {
+	mappings := []models.TeamMappingResponse{}
+	err := s.DB.Model(&models.TeamMapping{}).
+		Where("team_id = ?", ids[0]).
+		Order("provider_key, external_group").
+		Scan(&mappings).Error
+	if err != nil {
+		logger.Error("Failed to list team mappings", zap.Error(err))
+		return []models.TeamMappingResponse{}
+	}
+	for i := range mappings {
+		mappings[i].ProviderConfigured = s.Providers[mappings[i].ProviderKey].Type == models.OIDCProviderType
+	}
+	return mappings
+}
+
+func (s TeamService) CreateTeamMapping(
+	logger *zap.Logger,
+	user models.UserClaims,
+	ids uuid.UUIDs,
+	body models.TeamMappingBody,
+) (models.TeamMappingResponse, error) {
+	team, err := s.findTeam(ids[0])
+	if err != nil {
+		return models.TeamMappingResponse{}, err
+	}
+	if s.Providers[body.ProviderKey].Type != models.OIDCProviderType {
+		return models.TeamMappingResponse{}, apierrors.New(http.StatusBadRequest, apierrors.CodeInvalidProviderName)
+	}
+
+	sharing, err := s.callerSharing(user)
+	if err != nil {
+		return models.TeamMappingResponse{}, err
+	}
+	if err = helpers.CheckSharing(sharing); err != nil {
+		return models.TeamMappingResponse{}, err
+	}
+
+	mapping := models.TeamMapping{TeamID: team.ID, ProviderKey: body.ProviderKey, ExternalGroup: body.ExternalGroup}
+	err = s.DB.Transaction(func(tx *gorm.DB) error {
+		if createErr := tx.Create(&mapping).Error; createErr != nil {
+			return createErr
+		}
+		changes := map[string]models.ActivityChange{
+			"mapping": {To: mapping.ProviderKey + ": " + mapping.ExternalGroup},
+		}
+		return outbox.AddActivities(tx, activity.NewTeamActivity(activity.TeamUpdated, user.UserID, team, "", changes))
+	})
+	if errors.Is(err, gorm.ErrDuplicatedKey) {
+		return models.TeamMappingResponse{}, apierrors.New(http.StatusConflict, apierrors.CodeTeamMappingExists)
+	}
+	if err != nil {
+		logger.Error("Failed to create team mapping", zap.Error(err))
+		return models.TeamMappingResponse{}, apierrors.New(http.StatusInternalServerError, apierrors.CodeCreateFailed)
+	}
+
+	return models.TeamMappingResponse{
+		ID:                 mapping.ID,
+		ProviderKey:        mapping.ProviderKey,
+		ExternalGroup:      mapping.ExternalGroup,
+		ProviderConfigured: true,
+		CreatedAt:          mapping.CreatedAt,
+	}, nil
+}
+
+func (s TeamService) DeleteTeamMapping(logger *zap.Logger, user models.UserClaims, ids uuid.UUIDs) error {
+	team, err := s.findTeam(ids[0])
+	if err != nil {
+		return err
+	}
+
+	var mapping models.TeamMapping
+	result := s.DB.Where("id = ? AND team_id = ?", ids[1], team.ID).Find(&mapping)
+	if result.Error != nil {
+		logger.Error("Failed to find team mapping", zap.Error(result.Error))
+		return apierrors.New(http.StatusInternalServerError, apierrors.CodeDeleteFailed)
+	}
+	if result.RowsAffected == 0 {
+		return apierrors.New(http.StatusNotFound, apierrors.CodeTeamMappingNotFound)
+	}
+
+	err = s.DB.Transaction(func(tx *gorm.DB) error {
+		if deleteErr := sql.DeleteTeamMapping(tx, mapping); deleteErr != nil {
+			return deleteErr
+		}
+		changes := map[string]models.ActivityChange{
+			"mapping": {From: mapping.ProviderKey + ": " + mapping.ExternalGroup},
+		}
+		return outbox.AddActivities(tx, activity.NewTeamActivity(activity.TeamUpdated, user.UserID, team, "", changes))
+	})
+	if err != nil {
+		logger.Error("Failed to delete team mapping", zap.Error(err))
+		return apierrors.New(http.StatusInternalServerError, apierrors.CodeDeleteFailed)
+	}
+	return nil
 }
 
 func (s TeamService) findTeam(teamID uuid.UUID) (models.Team, error) {

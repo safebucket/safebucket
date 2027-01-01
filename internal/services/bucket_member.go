@@ -2,6 +2,7 @@ package services
 
 import (
 	"net/http"
+	"slices"
 	"strings"
 
 	"github.com/safebucket/safebucket/internal/activity"
@@ -176,18 +177,22 @@ func (s BucketMemberService) UpdateBucketMembers(
 		}
 	}
 
+	refused := false
 	for _, member := range changes.ToUpdate {
 		if helpers.IsDomainAllowed(member.Email, providerCfg.SharingOptions.Domains) {
-			s.updateMember(logger, user, bucket, member)
+			refused = s.updateMember(logger, user, bucket, member) || refused
 		}
 	}
 
 	for _, member := range changes.ToDelete {
 		if helpers.IsDomainAllowed(member.Email, providerCfg.SharingOptions.Domains) {
-			s.deleteMember(logger, user, bucket, member)
+			refused = s.deleteMember(logger, user, bucket, member) || refused
 		}
 	}
 
+	if refused {
+		return apierrors.New(http.StatusConflict, apierrors.CodeLastBucketOwner)
+	}
 	return nil
 }
 
@@ -208,7 +213,11 @@ func (s BucketMemberService) compareMemberships(
 					BucketMember: currentMember,
 					NewGroup:     updatedMember.Group,
 				}
-				changes.ToUpdate = append(changes.ToUpdate, updated)
+				if updated.NewGroup == models.GroupOwner {
+					changes.ToUpdate = slices.Insert(changes.ToUpdate, 0, updated)
+				} else {
+					changes.ToUpdate = append(changes.ToUpdate, updated)
+				}
 			}
 		} else {
 			changes.ToAdd = append(changes.ToAdd, updatedMember)
@@ -310,7 +319,8 @@ func (s BucketMemberService) updateMember(
 	user models.UserClaims,
 	bucket models.Bucket,
 	member models.BucketMemberToUpdate,
-) {
+) bool {
+	lastOwner := false
 	err := s.DB.Transaction(func(tx *gorm.DB) error {
 		if member.Status == "invited" {
 			updateResult := tx.Model(&models.Invite{}).
@@ -326,6 +336,13 @@ func (s BucketMemberService) updateMember(
 				return nil
 			}
 		} else {
+			if member.NewGroup != models.GroupOwner {
+				var err error
+				lastOwner, err = rbac.IsLastOwner(tx, member.UserID, bucket.ID)
+				if err != nil || lastOwner {
+					return err
+				}
+			}
 			err := rbac.UpdateMembership(tx, member.UserID, bucket.ID, member.NewGroup)
 			if err != nil {
 				logger.Error("Failed to update membership", zap.Error(err))
@@ -355,6 +372,7 @@ func (s BucketMemberService) updateMember(
 	if err != nil {
 		logger.Error("Failed to update member", zap.Error(err))
 	}
+	return lastOwner
 }
 
 func (s BucketMemberService) deleteMember(
@@ -362,7 +380,8 @@ func (s BucketMemberService) deleteMember(
 	user models.UserClaims,
 	bucket models.Bucket,
 	member models.BucketMember,
-) {
+) bool {
+	lastOwner := false
 	err := s.DB.Transaction(func(tx *gorm.DB) error {
 		if member.Status == "invited" {
 			deleteResult := tx.Where(
@@ -378,7 +397,12 @@ func (s BucketMemberService) deleteMember(
 				return nil
 			}
 		} else {
-			err := rbac.DeleteMembership(tx, member.UserID, bucket.ID)
+			var err error
+			lastOwner, err = rbac.IsLastOwner(tx, member.UserID, bucket.ID)
+			if err != nil || lastOwner {
+				return err
+			}
+			err = rbac.DeleteMembership(tx, member.UserID, bucket.ID)
 			if err != nil {
 				logger.Error("Failed to delete membership", zap.Error(err))
 				return err
@@ -407,4 +431,5 @@ func (s BucketMemberService) deleteMember(
 	if err != nil {
 		logger.Error("Failed to delete member", zap.Error(err))
 	}
+	return lastOwner
 }

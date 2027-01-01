@@ -253,19 +253,16 @@ func (s AuthService) Refresh(logger *zap.Logger, refreshTokenStr string) (string
 	}
 
 	var user models.User
-	result := s.DB.Where("id = ?", refreshToken.UserID).First(&user)
+	result := s.DB.Preload("MFADevices", "is_verified = ?", true).
+		Where("id = ?", refreshToken.UserID).
+		First(&user)
 	if result.RowsAffected == 0 {
 		logger.Warn("User not found during token refresh",
 			zap.String("user_id", refreshToken.UserID.String()))
 		return "", apierrors.New(http.StatusUnauthorized, apierrors.CodeUserNotFound)
 	}
 
-	accessToken, err := h.NewAccessToken(
-		s.AuthConfig.TokenSecret,
-		&user,
-		refreshToken.Provider,
-		refreshToken.SID,
-	)
+	accessToken, err := h.NewRefreshedAccessToken(s.AuthConfig.TokenSecret, &user, refreshToken)
 	if err != nil {
 		return "", apierrors.New(http.StatusInternalServerError, apierrors.CodeGenerateAccessTokenFailed)
 	}

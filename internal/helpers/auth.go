@@ -70,7 +70,7 @@ func IsDomainAllowed(email string, domains []string) bool {
 		return true
 	}
 
-	emailDomain := strings.ToLower(strings.Split(email, "@")[1])
+	emailDomain := strings.ToLower(email[strings.LastIndex(email, "@")+1:])
 
 	for _, domain := range domains {
 		domain = strings.TrimSpace(strings.ToLower(domain))

@@ -5,12 +5,22 @@ import (
 
 	"github.com/google/uuid"
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 )
 
 func GetBucketMembers(db *gorm.DB, bucketID uuid.UUID) ([]models.Membership, error) {
 	var memberships []models.Membership
 	err := db.Where("bucket_id = ?", bucketID).Preload("User").Find(&memberships).Error
 	return memberships, err
+}
+
+func IsLastOwner(tx *gorm.DB, userID uuid.UUID, bucketID uuid.UUID) (bool, error) {
+	var owners []models.Membership
+	err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).
+		Where("bucket_id = ? AND \"group\" = ?", bucketID, models.GroupOwner).
+		Order("id").
+		Find(&owners).Error
+	return len(owners) == 1 && owners[0].UserID == userID, err
 }
 
 func GetAccessibleBucketIDs(db *gorm.DB, userID uuid.UUID) ([]uuid.UUID, error) {

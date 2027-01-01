@@ -3,6 +3,7 @@ package apierrors
 const (
 	CodeFileUploadInProgress = "FILE_UPLOAD_IN_PROGRESS"
 	CodeBucketNotFound       = "BUCKET_NOT_FOUND"
+	CodeLastBucketOwner      = "LAST_BUCKET_OWNER"
 )
 
 const (

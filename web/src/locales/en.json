@@ -67,6 +67,7 @@
     "ITEM_NOT_FOUND": "One or more selected items could not be found.",
     "NAME_CONFLICT": "An item with the same name already exists at the destination.",
     "ITEM_NOT_MOVABLE": "This item cannot be moved in its current state.",
+    "LAST_BUCKET_OWNER": "A bucket needs at least one direct owner. Add another owner first.",
     "FILE_VERSION_NOT_FOUND": "This version no longer exists. Refresh the version history.",
     "FILE_VERSION_IS_CURRENT": "The current version cannot be deleted.",
     "FILE_VERSION_NOT_RESTORABLE": "This version cannot be restored. Refresh the version history.",

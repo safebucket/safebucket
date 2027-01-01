@@ -67,6 +67,7 @@
     "ITEM_NOT_FOUND": "Mindestens ein ausgewähltes Element wurde nicht gefunden.",
     "NAME_CONFLICT": "Am Zielort existiert bereits ein Element mit demselben Namen.",
     "ITEM_NOT_MOVABLE": "Dieses Element kann in seinem aktuellen Zustand nicht verschoben werden.",
+    "LAST_BUCKET_OWNER": "Ein Bucket braucht mindestens einen direkten Eigentümer. Fügen Sie zuerst einen weiteren Eigentümer hinzu.",
     "FILE_VERSION_NOT_FOUND": "Diese Version existiert nicht mehr. Aktualisieren Sie den Versionsverlauf.",
     "FILE_VERSION_IS_CURRENT": "Die aktuelle Version kann nicht gelöscht werden.",
     "FILE_VERSION_NOT_RESTORABLE": "Diese Version kann nicht wiederhergestellt werden. Aktualisieren Sie den Versionsverlauf.",

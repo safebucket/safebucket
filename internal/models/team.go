@@ -71,6 +71,11 @@ type TeamMemberUpdateBody struct {
 	TeamRole TeamRole `json:"team_role" validate:"required,oneof=owner member"`
 }
 
+type TeamMappingBody struct {
+	ProviderKey   string `json:"provider_key"   validate:"required,max=255"`
+	ExternalGroup string `json:"external_group" validate:"required,max=255"`
+}
+
 type BucketTeamBody struct {
 	TeamID uuid.UUID `json:"team_id" validate:"required"`
 	Group  Group     `json:"group"   validate:"required,oneof=owner contributor viewer"`
@@ -99,6 +104,14 @@ type TeamMemberResponse struct {
 	ProviderKey string       `json:"provider_key"`
 	TeamRole    TeamRole     `json:"team_role"`
 	Sources     []TeamSource `json:"sources"`
+}
+
+type TeamMappingResponse struct {
+	ID                 uuid.UUID `json:"id"`
+	ProviderKey        string    `json:"provider_key"`
+	ExternalGroup      string    `json:"external_group"`
+	ProviderConfigured bool      `json:"provider_configured"`
+	CreatedAt          time.Time `json:"created_at"`
 }
 
 type TeamBucketResponse struct {

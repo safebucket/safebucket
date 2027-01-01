@@ -257,6 +257,16 @@ func NewAccessToken(jwtSecret string, user *models.User, provider string, sid st
 	})
 }
 
+func NewRefreshedAccessToken(jwtSecret string, user *models.User, refreshToken models.UserClaims) (string, error) {
+	return createToken(jwtSecret, user, tokenConfig{
+		audience:      configuration.AudienceAccessToken,
+		provider:      refreshToken.Provider,
+		mfa:           BoolPtr(refreshToken.MFA && user.HasMFAEnabled()),
+		expiryMinutes: configuration.AccessTokenExpiry,
+		sid:           refreshToken.SID,
+	})
+}
+
 func NewRefreshToken(jwtSecret string, user *models.User, provider string, sid string) (string, error) {
 	return createToken(jwtSecret, user, tokenConfig{
 		audience:      configuration.AudienceRefreshToken,

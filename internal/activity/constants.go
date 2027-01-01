@@ -36,6 +36,7 @@ var (
 	BucketTeamDeleted            = defineAction("BUCKET_TEAM_DELETED")
 	TeamCreated                  = defineAction("TEAM_CREATED")
 	TeamUpdated                  = defineAction("TEAM_UPDATED")
+	TeamDeleted                  = defineAction("TEAM_DELETED")
 	TeamMemberCreated            = defineAction("TEAM_MEMBER_CREATED")
 	TeamMemberUpdated            = defineAction("TEAM_MEMBER_UPDATED")
 	TeamMemberDeleted            = defineAction("TEAM_MEMBER_DELETED")
